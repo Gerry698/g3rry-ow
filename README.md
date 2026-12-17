@@ -39,6 +39,10 @@ ambiguously.
 Every fetched page is cached under `data/raw/` and is never requested again unless `--refresh` is passed. Requests are
 about one second apart and carry a User-Agent that states what the project is.
 
+An ability's icon comes from the first source that has it: the patch notes, the official hero page (the kit and
+today's perks), the weapon it is a second mode of, then the wiki's file for it (API). Icons are trimmed and centred;
+`node scripts/images.mjs --redo` redraws them all from the cached originals without a request.
+
 The build needs nothing but Node 24. The data scripts need `npm ci` (cheerio, sharp).
 
 ```

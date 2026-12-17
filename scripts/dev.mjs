@@ -29,7 +29,7 @@ async function rebuild(tries = 6) {
 let building = rebuild();
 await building;
 let pending = null;
-for (const dir of ['src', 'data/site', 'data/curated']) {
+for (const dir of ['src', 'data/site', 'data/curated', 'assets/img']) {
   try {
     watch(join(root, dir), { recursive: true }, () => {
       clearTimeout(pending);

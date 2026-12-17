@@ -82,7 +82,7 @@ function buildModel(d, I) {
   };
 
   const mk = (id, title, kind, extra = {}) => ({ id, title, kind, rows: [], facts: [], ...extra });
-  const hero = mk('hero', t('general'), 'hero');
+  const hero = mk('hero', t('general'), 'hero', { icon: I.img?.hero?.includes(d.slug) ? `/img/hero/${d.slug}.webp` : null });
   const statRow = (id, s, v, i) => {
     const track = valueTrack(v);
     return { id, type: 'stat', label: tField(s.f), again: i > 0, v, track };
@@ -445,12 +445,11 @@ export function renderHero(root, I, d, { keep = false } = {}) {
 
   // ---- kit table
   const refs = { rows: new Map(), groups: new Map(), lanes: [] };
-  const overlay = h('div', { class: 'kit-ov', 'aria-hidden': 'true' }, h('div', { class: 'tl' }, h('div', { class: 'tl-in' })));
   function drawKit() {
     refs.rows.clear();
     refs.groups.clear();
     refs.lanes = [];
-    const out = [overlay];
+    const out = [];
     for (const sec of M.sections) {
       const groups = sec.groups.filter((g) => !st.changed || g.events.length || g.rows.length);
       if (!groups.length && !sec.lanes) continue;
@@ -651,8 +650,16 @@ export function renderHero(root, I, d, { keep = false } = {}) {
     for (const [p, b, n] of entry.m) if (b || n) m += `<i class="mm-b ${b >= n ? 'mm-up' : 'mm-dn'}" style="left:${f(pctP(p))}"></i>`;
     mm.insertAdjacentHTML('afterbegin', m);
   }
+  // The season lines and the cursor are drawn inside each track, never across a row of words: one background of
+  // hairlines, shared by every track through a variable.
   function drawGuides() {
-    overlay.firstChild.firstChild.innerHTML = seasonMarks(false) + '<i class="cur"></i>';
+    const lines = [];
+    for (const tick of I.ticks) {
+      if (tick.h !== 0 || P[tick.p].x < X0) continue;
+      const c = I.epochs.some((e) => e.p === tick.p) ? '#f99e1a5c' : '#ffffff12';
+      lines.push(`linear-gradient(${c}, ${c}) ${f(pctP(tick.p))} 0 / 1px 100% no-repeat`);
+    }
+    kitEl.style.setProperty('--guides', lines.join(', ') || 'none');
   }
 
   // ---- log

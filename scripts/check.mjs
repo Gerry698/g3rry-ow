@@ -174,6 +174,28 @@ for (const [slug, names] of Object.entries(index.img?.ability ?? {})) {
   for (const name of names) must(existsSync(join(DIST, 'img', 'ability', slug, `${name}.webp`)), `ability icon missing: ${slug}/${name}`);
 }
 must((index.img?.hero ?? []).length >= 55, `only ${(index.img?.hero ?? []).length} portraits`);
+{
+  // every ultimate has an icon in the game, so each one a hero has today has one here; the kit at large may miss a few
+  const bare = [];
+  for (const [slug, hero] of heroes) {
+    const icons = new Set(index.img?.ability?.[slug] ?? []);
+    for (const a of hero.abilities) {
+      if (a.removed || icons.has(key(a.name.split(/\s[-–—]\s|\s*\(/)[0]))) continue;
+      if (a.kind === 'ultimate') fail(`${slug}: the ultimate ${a.name} has no icon`);
+      else bare.push(`${slug}/${a.name}`);
+    }
+  }
+  must(bare.length <= 5, `${bare.length} abilities and perks have no icon (run scripts/images.mjs): ${bare.slice(0, 8).join(', ')}`);
+}
+
+// ---- the records at the end of the home page -----------------------------------------------------------------------
+{
+  const st = index.stats ?? {};
+  must(st.ab?.length >= 3 && st.num?.length >= 3, 'the home page has no records (index.stats)');
+  for (const x of [...(st.ab ?? []), ...(st.num ?? [])]) must(index.heroes[x.h] && x.n > 0 && x.w, `a record is malformed (${x.a})`);
+  for (const x of st.num ?? []) must(x.t.filter((v) => v !== null).length >= x.n, `the record for ${x.a} has a shorter trail than its count`);
+  for (const entry of index.heroes) must(index.subroles?.[entry.subrole], `${entry.slug}: no sub-role, the roster cannot place it`);
+}
 
 // ---- numbers with a known past ------------------------------------------------------------------------------------
 // Each line is a fact from the official notes, read back through the same code the site uses.

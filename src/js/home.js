@@ -1,5 +1,6 @@
-// The front page: the roster by role, the latest patch, and the balance ledger (every hero against every season).
-import { h, esc, getJSON, lang, t, L, heroName, seasonLong, seasonShort, patchLong, glyph, tally, sweepName, showTip, hideTip, portrait, roleIcon, eventLine } from './lib.js';
+// The front page: the roster by role and sub-role, the latest patch, the balance ledger (every hero against every
+// season), and the history in a few figures.
+import { h, esc, getJSON, lang, t, L, heroName, subroleName, seasonLong, seasonShort, patchLong, glyph, tally, sweepName, showTipBy, hideTip, portrait, roleIcon, eventLine, withUnit } from './lib.js';
 
 const ROLES = ['tank', 'damage', 'support'];
 const ledgerState = { range: 'recent', sort: 'role' };
@@ -8,7 +9,7 @@ export function renderHome(root, I, { openSearch }) {
   const P = I.patches;
   const LIVE = P.length - 1;
   const heroes = I.heroes;
-  const url = (hero, p) => `/${hero.slug}/${p != null && p !== LIVE ? `?t=${P[p].id}` : ''}`;
+  const url = (hero, p, at = '') => `/${hero.slug}/${p != null && p !== LIVE ? `?t=${P[p].id}` : ''}${at ? `#${encodeURIComponent(at)}` : ''}`;
   const tickStart = I.ticks.map((x) => x.p);
   // every patch belongs to the season half it follows (a hotfix belongs to the main patch before it)
   const tickOf = (p) => {
@@ -16,6 +17,8 @@ export function renderHome(root, I, { openSearch }) {
     while (i + 1 < tickStart.length && tickStart[i + 1] <= p) i++;
     return i;
   };
+  /** What a card of changes needs to know: whose, and of which patches. */
+  const tipData = (hero, ps) => ({ h: hero.slug, ps: ps.join(',') });
 
   // ---- opening: what this is, and the way in
   const intro = h(
@@ -32,11 +35,23 @@ export function renderHome(root, I, { openSearch }) {
     ),
   );
 
-  // ---- roster
+  // ---- roster: the hero gallery of the game, a role at a time, its sub-roles side by side
   const lastMain = I.ticks.at(-1).p;
   const roster = h('section', { class: 'roster' });
+  const tile = (hero) => {
+    const since = hero.m.filter((x) => x[0] >= lastMain);
+    const [b, n, o] = since.reduce((a, x) => [a[0] + x[1], a[1] + x[2], a[2] + x[3]], [0, 0, 0]);
+    return h(
+      'a',
+      { class: 'tile', href: url(hero), data: since.length ? tipData(hero, since.map((x) => x[0])) : null },
+      h('span', { class: 'tile-p' }, portrait(I, hero)),
+      h('span', { class: 'tile-n' }, heroName(hero)),
+      b || n || o ? h('span', { class: 'tile-m', html: tally(b, n, o) }) : null,
+    );
+  };
   for (const role of ROLES) {
     const list = heroes.filter((x) => x.role === role);
+    const subs = [...new Set(list.map((x) => x.subrole ?? ''))].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b));
     roster.append(
       h(
         'div',
@@ -44,15 +59,14 @@ export function renderHome(root, I, { openSearch }) {
         h('h2', { class: 'role-h' }, h('span', { class: 'role-i', html: roleIcon(role, 18) }), t(role), h('i', {}, String(list.length))),
         h(
           'div',
-          { class: 'tiles' },
-          list.map((hero) => {
-            const recent = hero.m.filter((x) => x[0] >= lastMain).reduce((a, x) => [a[0] + x[1], a[1] + x[2]], [0, 0]);
+          { class: 'subs' },
+          subs.map((sub) => {
+            const group = list.filter((x) => (x.subrole ?? '') === sub);
             return h(
-              'a',
-              { class: 'tile', href: url(hero) },
-              h('span', { class: 'tile-p' }, portrait(I, hero)),
-              h('span', { class: 'tile-n' }, heroName(hero)),
-              recent[0] || recent[1] ? h('span', { class: 'tile-m', html: tally(recent[0], recent[1]) }) : null,
+              'div',
+              { class: 'sub' },
+              sub ? h('h3', { class: 'sub-h', title: lang === 'zh' ? I.subroles?.[sub]?.d ?? '' : '' }, subroleName(I, sub), h('i', {}, String(group.length))) : null,
+              h('div', { class: 'tiles' }, group.map(tile)),
             );
           }),
         ),
@@ -80,7 +94,13 @@ export function renderHome(root, I, { openSearch }) {
       const sweeps = (I.sweeps ?? []).filter((x) => x.p === p);
       const swept = list.filter((x) => x.m[4]);
       const item = ({ hero, m }) =>
-        h('a', { class: 'lt-i', href: url(hero, p) }, portrait(I, hero), h('span', { class: 'lt-n' }, heroName(hero)), h('span', { class: 'lt-m', html: tally(m[1], m[2], m[3]) }));
+        h(
+          'a',
+          { class: 'lt-i', href: url(hero, p), data: tipData(hero, [p]) },
+          portrait(I, hero),
+          h('span', { class: 'lt-n' }, heroName(hero)),
+          h('span', { class: 'lt-m', html: tally(m[1], m[2], m[3]) }),
+        );
       const col = (cls, label, items) => (items.length ? h('div', { class: `lt-col ${cls}` }, h('h3', {}, label, h('i', {}, String(items.length))), h('div', { class: 'lt-list' }, items.map(item))) : null);
       latest.append(
         h(
@@ -100,7 +120,7 @@ export function renderHome(root, I, { openSearch }) {
                 'p',
                 { class: 'lt-sweep' },
                 h('b', { html: `${glyph({ tone: 'shift', gl: 1 }, 14)}<span>${esc(sweeps.map((x) => t('sweepOf', sweepName(x.k), x.n)).join(lang === 'zh' ? '；' : '; '))}</span>` }),
-                swept.map(({ hero }, i) => [i ? (lang === 'zh' ? '、' : ', ') : null, h('a', { href: url(hero, p) }, heroName(hero))]),
+                swept.map(({ hero }, i) => [i ? (lang === 'zh' ? '、' : ', ') : null, h('a', { href: url(hero, p), data: tipData(hero, [p]) }, heroName(hero))]),
               )
             : null,
         ),
@@ -225,7 +245,7 @@ export function renderHome(root, I, { openSearch }) {
                 class: `lg-c lg-v lg-k${strength}${first ? ' lg-s0' : ''}`,
                 href: url(r.hero, c.ps.at(-1)),
                 role: 'cell',
-                data: { k: kind, h: r.hero.slug, ps: c.ps.join(','), c: `${c.b},${c.n},${c.o}` },
+                data: { k: kind, ...tipData(r.hero, c.ps) },
                 'aria-label': `${heroName(r.hero)} ${seasonShort(I, col.s)}: ${c.b} ${t('buffs')}, ${c.n} ${t('nerfs')}`,
               },
               c.b ? h('span', { class: 'lg-b' }, `+${c.b}`) : null,
@@ -252,46 +272,140 @@ export function renderHome(root, I, { openSearch }) {
     box.scrollLeft = box.scrollWidth;
   }
 
-  // a cell's lines, read from the hero's own file the first time it is asked for
+  // ---- the history in a few figures
+  const records = h('section', { class: 'records' });
+  {
+    const total = (hero) => hero.m.reduce((n, x) => n + x[1] + x[2] + x[3], 0);
+    const lastOf = (hero, i) => hero.m.reduce((p, x) => (x[i] > 0 ? x[0] : p), null);
+    /** The first three by a figure, and whoever shares the third's figure (five at most), each with its place. */
+    const top = (list, value) => {
+      const sorted = [...list].sort((a, b) => value(b) - value(a));
+      let k = Math.min(3, sorted.length);
+      while (k < sorted.length && k < 5 && value(sorted[k]) === value(sorted[k - 1])) k++;
+      return sorted.slice(0, k).map((x) => ({ x, place: 1 + sorted.findIndex((y) => value(y) === value(x)) }));
+    };
+    const figure = (n, unit, mark) => h('span', { class: 'rc-f' }, mark ? h('i', { html: glyph({ tone: mark }, 13) }) : null, h('b', {}, String(n)), unit ? h('small', {}, unit) : null);
+    const row = ({ place, href, pic, name, sub, fig, trail, ext }) =>
+      h(
+        'a',
+        { class: `rc-r${place === 1 ? ' rc-1' : ''}`, href, ...(ext ? { target: '_blank', rel: 'noopener' } : {}) },
+        h('i', { class: 'rc-k' }, String(place)),
+        pic ? h('span', { class: 'rc-p' }, pic) : null,
+        h('span', { class: 'rc-t' }, h('b', {}, name), sub ? h('small', {}, sub) : null, trail ? h('small', { class: 'rc-tr' }, trail) : null),
+        fig,
+      );
+    const card = (title, rows, note) => h('article', { class: 'rc' }, h('h3', { class: 'rc-h' }, title, note ? h('i', {}, note) : null), rows);
+    const heroRows = (list, value, fig, sub) => top(list, value).map(({ x, place }) => row({ place, href: url(x), pic: portrait(I, x), name: heroName(x), sub: sub?.(x), fig: fig(x) }));
+    const drought = (i, label) =>
+      heroRows(
+        heroes.filter((x) => lastOf(x, i) != null),
+        (x) => -lastOf(x, i),
+        (x) => h('span', { class: 'rc-f rc-date' }, h('b', {}, P[lastOf(x, i)].d), h('small', {}, label)),
+        (x) => seasonLong(I, P[lastOf(x, i)].s),
+      );
+    const icon = (hero, k) => (k ? h('img', { class: 'ic', src: `/img/ability/${hero.slug}/${k}.webp`, alt: '', width: 36, height: 36, loading: 'lazy' }) : portrait(I, hero));
+    const ranked = (list) => {
+      const k = list.findIndex((x, i) => i >= 3 && x.n !== list[i - 1].n);
+      return (k < 0 ? list.slice(0, 5) : list.slice(0, Math.min(k, 5))).map((x) => ({ x, place: 1 + list.findIndex((y) => y.n === x.n) }));
+    };
+    const perPatch = new Map();
+    for (const hero of heroes) {
+      for (const [p, b, n, o] of hero.m) {
+        if (!(b + n + o)) continue;
+        const c = perPatch.get(p) ?? perPatch.set(p, { p, n: 0, heroes: 0 }).get(p);
+        c.n += b + n + o;
+        c.heroes++;
+      }
+    }
+    const lines = heroes.reduce((n, x) => n + x.n, 0);
+    const arrow = ' → ';
+    const trailOf = (x) => x.t.map((v, i) => (v == null ? '⋯' : i === x.t.length - 1 ? withUnit(v, x.u) : v)).join(arrow).replaceAll(`${arrow}⋯${arrow}`, ' ⋯ ');
+
+    records.append(
+      h('header', { class: 'rc-top' }, h('h2', { class: 'sec' }, t('records')), h('p', {}, t('recScope', P[0].d, P[LIVE].d, P.length, lines))),
+      h(
+        'div',
+        { class: 'rc-grid' },
+        card(t('recNerfed'), heroRows(heroes, (x) => x.nerf, (x) => figure(x.nerf, '', 'nerf'))),
+        card(t('recBuffed'), heroRows(heroes, (x) => x.buff, (x) => figure(x.buff, '', 'buff'))),
+        card(t('recTouched'), heroRows(heroes, total, (x) => figure(total(x), t('uLines')))),
+        card(t('recSpared'), heroRows(heroes.filter((x) => x.since === 0), (x) => -x.nerf, (x) => figure(x.nerf, '', 'nerf')), t('recLaunch')),
+        card(t('recNoBuff'), drought(1, t('lastBuff'))),
+        card(t('recNoNerf'), drought(2, t('lastNerf'))),
+        card(
+          t('recAbility'),
+          ranked(I.stats?.ab ?? []).map(({ x, place }) => {
+            const hero = heroes[x.h];
+            return row({ place, href: url(hero, null, x.w), pic: icon(hero, x.k), name: L(x, 'a', 'z'), sub: heroName(hero), fig: h('span', { class: 'rc-f' }, h('b', {}, String(x.n)), h('small', {}, t('uLines')), h('em', { html: tally(x.b, x.d) })) });
+          }),
+        ),
+        card(
+          t('recNumber'),
+          ranked(I.stats?.num ?? []).map(({ x, place }) => {
+            const hero = heroes[x.h];
+            return row({ place, href: url(hero, null, x.w), pic: portrait(I, hero), name: L(x, 'a', 'z'), sub: [heroName(hero), x.g ? L(x, 'g', 'gz') : null].filter(Boolean).join(' · '), trail: trailOf(x), fig: figure(x.n, t('uTimes')) });
+          }),
+        ),
+        card(
+          t('recPatch'),
+          top([...perPatch.values()], (c) => c.n).map(({ x, place }) => row({ place, href: P[x.p].url, ext: true, name: patchLong(I, x.p), sub: `${P[x.p].d} · ${t('nHeroes', x.heroes)}`, fig: figure(x.n, t('uLines')) })),
+        ),
+      ),
+    );
+  }
+
+  // ---- what changed, on a card beside whatever is pointed at: a hero of the latest patch, a tile of the roster, a
+  // cell of the ledger. The first card waits a moment, so that crossing the page sets none off; the next comes at once.
   let tipFor = null;
-  const cellTip = async (cell, x, y) => {
-    const hero = heroes.find((v) => v.slug === cell.dataset.h);
-    const ps = cell.dataset.ps.split(',').map(Number);
-    const [b, n, o] = cell.dataset.c.split(',').map(Number);
-    const headHtml = `<div class="tip-h"><b>${esc(heroName(hero))}</b><time>${esc(patchLong(I, ps[0]))}${ps.length > 1 ? ` +${ps.length - 1}` : ''}</time></div><p class="tip-s">${tally(b, n, o)}</p>`;
-    tipFor = cell;
-    showTip(headHtml + `<p class="tip-s dim">${t('loading')}…</p>`, x, y);
+  let tipTimer = 0;
+  let tipSeen = -1e9;
+  let tipShown = false;
+  const home = h('div', { class: 'home' }, intro, roster, latest, ledger, records);
+  async function changesTip(el) {
+    const hero = heroes.find((v) => v.slug === el.dataset.h);
+    const ps = el.dataset.ps.split(',').map(Number);
+    const [b, n, o] = hero.m.filter((x) => ps.includes(x[0])).reduce((a, x) => [a[0] + x[1], a[1] + x[2], a[2] + x[3]], [0, 0, 0]);
+    const headHtml = `<div class="tip-h"><b>${esc(heroName(hero))}</b><time>${esc(patchLong(I, ps[0]))}${ps.length > 1 ? ` +${ps.length - 1}` : ''}</time></div>${b + n + o ? `<p class="tip-s">${tally(b, n, o)}</p>` : ''}`;
+    const place = (html) => {
+      showTipBy(html, el.getBoundingClientRect(), el.matches('.tile, .lg-v'));
+      tipShown = true;
+    };
     let d;
     try {
-      d = await getJSON(`/heroes/${hero.slug}.json`);
+      // usually there already: pointing at a link to a hero fetches that hero's file
+      d = await Promise.race([getJSON(`/heroes/${hero.slug}.json`), new Promise((done) => setTimeout(done, 120))]);
+      if (!d && tipFor === el) place(headHtml + `<p class="tip-s dim">${t('loading')}…</p>`);
+      d ??= await getJSON(`/heroes/${hero.slug}.json`);
     } catch {
       return;
     }
-    if (tipFor !== cell) return;
+    if (tipFor !== el) return;
     const lines = [];
     for (const r of d.rows) for (const e of r.ev) if (ps.includes(e.p)) lines.push({ e, g: r.g ? L(r, 'g', 'gz') : t('general') });
     const order = { buff: 0, nerf: 1 };
     lines.sort((a, c) => (order[a.e.tone] ?? 2) - (order[c.e.tone] ?? 2));
-    const shownLines = lines.slice(0, 9);
-    showTip(headHtml + shownLines.map(({ e, g }) => eventLine(e, { group: g })).join('') + (lines.length > shownLines.length ? `<p class="tip-s dim">+${lines.length - shownLines.length}</p>` : ''), x, y);
-  };
-  box.addEventListener('pointermove', (ev) => {
-    if (ev.pointerType === 'touch') return;
-    const cell = ev.target.closest?.('.lg-v');
-    if (!cell) {
-      tipFor = null;
-      return hideTip();
-    }
-    if (cell !== tipFor) cellTip(cell, ev.clientX, ev.clientY);
-  });
-  box.addEventListener('pointerleave', () => {
-    tipFor = null;
+    const shown = lines.slice(0, 9);
+    place(headHtml + shown.map(({ e, g }) => eventLine(e, { group: g })).join('') + (lines.length > shown.length ? `<p class="tip-s dim">+${lines.length - shown.length}</p>` : ''));
+  }
+  const point = (el) => {
+    if (el === tipFor) return;
+    clearTimeout(tipTimer);
+    if (tipShown) tipSeen = performance.now();
+    const warm = performance.now() - tipSeen < 350;
+    tipShown = false;
+    tipFor = el;
     hideTip();
-  });
+    if (el) tipTimer = setTimeout(() => changesTip(el), warm ? 0 : 160);
+  };
+  home.addEventListener('pointerover', (ev) => ev.pointerType !== 'touch' && point(ev.target.closest?.('[data-ps]') ?? null));
+  home.addEventListener('pointerleave', () => point(null));
+  home.addEventListener('focusin', (ev) => ev.target.matches?.(':focus-visible') && point(ev.target.closest?.('[data-ps]') ?? null));
+  home.addEventListener('focusout', () => point(null));
 
-  root.replaceChildren(h('div', { class: 'home' }, intro, roster, latest, ledger));
+  root.replaceChildren(home);
   drawLedger();
   return () => {
+    clearTimeout(tipTimer);
     tipFor = null;
   };
 }

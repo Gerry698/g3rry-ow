@@ -136,6 +136,23 @@ const STRINGS = {
     halfMid: 'mid',
     sweepOf: (what, n) => `${what}: one change across ${n} heroes`,
     hitVolumes: 'Hit volumes',
+    records: 'By the numbers',
+    recScope: (from, to, patches, lines) => `${from} to ${to} · ${patches} patches · ${lines} changes`,
+    recNerfed: 'Most nerfed',
+    recBuffed: 'Most buffed',
+    recTouched: 'Most changed',
+    recSpared: 'Least nerfed',
+    recLaunch: 'launch roster',
+    recNoBuff: 'Longest without a buff',
+    recNoNerf: 'Longest without a nerf',
+    recAbility: 'Most changed ability',
+    recNumber: 'Most changed number',
+    recPatch: 'Biggest patches',
+    uLines: 'changes',
+    uTimes: 'times',
+    lastBuff: 'last buff',
+    lastNerf: 'last nerf',
+    nHeroes: (n) => `${n} heroes`,
     key_: { 'primary fire': 'Primary fire', 'secondary fire': 'Secondary fire', 'ability 1': 'Ability 1', 'ability 2': 'Ability 2', 'ability 3': 'Ability 3', ultimate: 'Ultimate', crouch: 'Crouch', jump: 'Jump', reload: 'Reload', 'quick melee': 'Melee' },
     kind: { weapon: 'Weapon', ability: 'Ability', ultimate: 'Ultimate', passive: 'Passive', minor: 'Minor perk', major: 'Major perk', hero: 'Hero' },
     variant: {},
@@ -240,6 +257,23 @@ const STRINGS = {
     halfMid: '中',
     sweepOf: (what, n) => `${what}：一次调整 ${n} 名英雄`,
     hitVolumes: '判定体积',
+    records: '数据统计',
+    recScope: (from, to, patches, lines) => `${from} 至 ${to} · ${patches} 个补丁 · ${lines} 条改动`,
+    recNerfed: '被削弱最多',
+    recBuffed: '被增强最多',
+    recTouched: '改动最多',
+    recSpared: '被削弱最少',
+    recLaunch: '开服英雄',
+    recNoBuff: '最久没被增强',
+    recNoNerf: '最久没被削弱',
+    recAbility: '改动最多的技能',
+    recNumber: '改得最多的一个数值',
+    recPatch: '改动最大的补丁',
+    uLines: '条',
+    uTimes: '次',
+    lastBuff: '上次增强',
+    lastNerf: '上次削弱',
+    nHeroes: (n) => `${n} 名英雄`,
     key_: { 'primary fire': '主要攻击模式', 'secondary fire': '辅助攻击模式', 'ability 1': '技能1', 'ability 2': '技能2', 'ability 3': '技能3', ultimate: '终极技能', crouch: '蹲伏', jump: '跳跃', reload: '装填', 'quick melee': '近身攻击' },
     kind: { weapon: '武器', ability: '技能', ultimate: '终极技能', passive: '被动技能', minor: '次级威能', major: '主要威能', hero: '英雄' },
     variant: {
@@ -340,22 +374,41 @@ export const tally = (b, n, o = 0) =>
 
 // ---- tooltip --------------------------------------------------------------------------------------------------------
 let tip;
-export function showTip(html, x, y) {
+const PAD = 12;
+function fillTip(html) {
   tip ??= h('div', { class: 'tip', role: 'tooltip' });
   if (!tip.isConnected) document.body.append(tip);
   tip.innerHTML = html;
   tip.hidden = false;
   tip.style.left = tip.style.top = '0px'; // measured at its natural width, not squeezed against an edge
-  const box = tip.getBoundingClientRect();
-  const pad = 12;
-  let left = x + 16;
-  let top = y + 18;
-  if (left + box.width > innerWidth - pad) left = Math.max(pad, x - box.width - 16);
-  if (top + box.height > innerHeight - pad) top = Math.max(pad, y - box.height - 16);
-  // on a very wide screen the page is drawn larger (CSS zoom): the pointer is in screen pixels, the style in page pixels
+  return tip.getBoundingClientRect();
+}
+function placeTip(left, top) {
+  // on a very wide screen the page is drawn larger (CSS zoom): positions are in screen pixels, the style in page pixels
   const z = Number(getComputedStyle(document.documentElement).zoom) || 1;
   tip.style.left = `${left / z}px`;
   tip.style.top = `${top / z}px`;
+}
+export function showTip(html, x, y) {
+  const box = fillTip(html);
+  let left = x + 16;
+  let top = y + 18;
+  if (left + box.width > innerWidth - PAD) left = Math.max(PAD, x - box.width - 16);
+  if (top + box.height > innerHeight - PAD) top = Math.max(PAD, y - box.height - 16);
+  placeTip(left, top);
+}
+/**
+ * The tooltip beside a box rather than at the pointer. A thing in a column gets it to its right (else to its left);
+ * a thing in a row gets it underneath (else above), so that it does not lie on the neighbours the pointer is going to.
+ */
+export function showTipBy(html, r, under = false) {
+  const box = fillTip(html);
+  const gap = 10;
+  const fitY = (top) => Math.max(PAD, Math.min(top, innerHeight - PAD - box.height));
+  if (!under && r.right + gap + box.width <= innerWidth - PAD) return placeTip(r.right + gap, fitY(r.top));
+  if (!under && r.left - gap - box.width >= PAD) return placeTip(r.left - gap - box.width, fitY(r.top));
+  const left = Math.max(PAD, Math.min(r.left, innerWidth - PAD - box.width));
+  placeTip(left, r.bottom + gap + box.height <= innerHeight - PAD || r.top - gap - box.height < PAD ? r.bottom + gap : r.top - gap - box.height);
 }
 export function hideTip() {
   if (tip) tip.hidden = true;

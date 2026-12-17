@@ -73,6 +73,7 @@ export async function build() {
     heroData.set(hero.slug, d);
   }
   const search = searchIndex(index, heroData);
+  index.stats = records(index, heroData);
   const pinyin = await readJSON(join(ROOT, 'data', 'curated', 'pinyin.json'), {});
 
   const A = `/a/${await hashOf(join(ROOT, 'src'))}`;
@@ -174,6 +175,57 @@ function searchIndex(index, heroData) {
     }
   });
   return { e };
+}
+/**
+ * The figures of the front page that need every hero's file: the abilities with the most lines of the notes, and the
+ * single numbers that were changed most often, each with the values it went through (null where the notes skip a step).
+ * A change handed to many heroes at once counts for nobody.
+ */
+function records(index, heroData) {
+  const abilities = [];
+  const numbers = [];
+  index.heroes.forEach((hero, hi) => {
+    const d = heroData.get(hero.slug);
+    const icons = new Set(index.img.ability?.[hero.slug] ?? []);
+    const iconOf = (name) => {
+      const k = key(name.split(/\s[-–—]\s|\s*\(/)[0]);
+      return icons.has(k) ? k : '';
+    };
+    const byId = new Map(d.abilities.map((a) => [a.id, a]));
+    const onCard = new Map(); // a row of the notes -> the number of the card that answers to it
+    const link = (v, id) => {
+      for (const tok of v.n ?? []) if (tok.r && tok.h?.length && !onCard.has(tok.r)) onCard.set(tok.r, id);
+    };
+    for (const s of d.hp) s.v.forEach((v, i) => link(v, `hp:${s.f}:${i}`));
+    for (const a of d.abilities) a.stats.forEach((s) => s.v.forEach((v, i) => link(v, `a${a.id}:${s.f}:${i}`)));
+    const groups = new Map();
+    for (const r of d.rows) {
+      const evs = r.ev.filter((e) => !e.gl);
+      if (!evs.length) continue;
+      const a = r.ab != null ? byId.get(r.ab) : null;
+      if (a ? a.kind !== 'minor' && a.kind !== 'major' : r.g && !r.perk) {
+        const id = a ? `a${a.id}` : `x${key(r.g)}`;
+        if (!groups.has(id)) groups.set(id, { h: hi, a: a?.name ?? r.g, z: a?.zh ?? r.gz ?? '', k: iconOf(a?.name ?? r.g), w: `g:${id}`, n: 0, b: 0, d: 0 });
+        const g = groups.get(id);
+        for (const e of evs) {
+          g.n++;
+          if (e.tone === 'buff') g.b++;
+          else if (e.tone === 'nerf') g.d++;
+        }
+      }
+      const steps = evs.filter((e) => e.from != null && e.to != null).sort((x, y) => x.p - y.p);
+      if (steps.length < 2 || !r.a) continue;
+      const trail = [String(steps[0].from)];
+      for (const e of steps) {
+        if (String(e.from) !== trail.at(-1)) trail.push(null, String(e.from));
+        trail.push(String(e.to));
+      }
+      numbers.push({ h: hi, a: r.a, z: r.az ?? '', g: r.g ?? '', gz: r.gz ?? '', w: onCard.get(r.id) ?? r.id, n: steps.length, u: steps[0].u ?? '', t: trail });
+    }
+    abilities.push(...groups.values());
+  });
+  const most = (list) => list.sort((x, y) => y.n - x.n || x.h - y.h).slice(0, 6);
+  return { ab: most(abilities), num: most(numbers) };
 }
 /** The value of today, when it is short enough to sit at the end of a search row: ["75", "75"], ["14 seconds", "14秒"]. */
 function valueWord(v) {
