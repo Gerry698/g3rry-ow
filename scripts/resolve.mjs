@@ -24,6 +24,8 @@ const overrides = await load('data/curated/patch-overrides.json');
 const heroTable = await load('data/curated/heroes.json');
 // buff / nerf as read line by line (scripts/zh.mjs merge writes it); the keyword rule below covers what is not in it yet
 const TONES = await load('data/curated/tones.json').catch(() => ({}));
+// a heading of the notes that names an ability by another name than the kit does: { hero slug: { heading: kit name } }
+const ABILITY_ALIASES = await load('data/curated/ability-aliases.json').catch(() => ({}));
 let retoned = 0;
 
 const report = [];
@@ -149,6 +151,9 @@ const stripModeNote = (text) =>
 
 const PERK_SUFFIX = /\s*[-–—:(]?\s*\(?\b(minor|major)\s+perk\b\)?\.?\s*$/i;
 const PERK_WORD = /\s*\(?\bperk\b\)?\s*$/i;
+const PERK_PREFIX = /^(minor|major)\s+perk\s*[-–—:]\s*(\S.*)$/i; // "Minor Perk – Claws Out"
+// headings that name no ability: what stands under them is said about the hero
+const HERO_LEVEL = /^(?:general|perk costs?|hit ?box(?:es)? changes?)$|:\s*$/i;
 
 /** Headings written as list items ("Tight Grip – Minor Perk" with its changes nested under it) become groups. */
 // A heading as the site shows it: the notes sometimes append the input slot ("Fire Strike - Ability 2") or a perk
@@ -212,7 +217,10 @@ for (const patch of patches) {
           let name = g.name ? stripModeNote(g.name) : null;
           let slotHint = null;
           let m;
-          if (name && (m = PERK_SUFFIX.exec(name))) {
+          if (name && (m = PERK_PREFIX.exec(name))) {
+            slotHint = m[1].toLowerCase();
+            name = m[2].trim();
+          } else if (name && (m = PERK_SUFFIX.exec(name))) {
             slotHint = m[1].toLowerCase();
             name = name.replace(PERK_SUFFIX, '').replace(/\s*[-–—:]\s*$/, '').trim();
             // "Steamroller – Minor -> Major Perk": the heading itself says the perk changed slots
@@ -223,6 +231,8 @@ for (const patch of patches) {
           }
           const isNewName = name ? /\((?:new|reworked?)\)/i.test(name) : false;
           if (name) name = name.replace(/\s*\((?:new|reworked?)\)/i, '').trim();
+          if (name && !slotHint) name = ABILITY_ALIASES[hero.slug]?.[name] ?? name;
+          if (name && !slotHint && HERO_LEVEL.test(name)) name = null;
           if (perkIntro) slotHint = gi < 2 ? 'minor' : 'major';
           if (g.icon && name) hero.icons[key(name.split(/\s[-–—]\s|\s*\(/)[0])] = g.icon;
           for (const line of g.lines) {
@@ -422,8 +432,23 @@ for (const hero of heroes) {
       return narrowed.length ? narrowed : byBase;
     }
     const gk = key(base);
+    // "Ultimate", "Primary Fire": the notes name the slot instead of the ability
+    const slot = { ultimate: (a) => a.kind === 'ultimate', primaryfire: (a) => a.key === 'primary fire', secondaryfire: (a) => a.key === 'secondary fire' }[gk];
+    if (slot) {
+      const live = kit.abilities.filter((a) => !a.removed && a.kind !== 'minor' && a.kind !== 'major');
+      const held = live.filter(slot);
+      if (held.length === 1) return held;
+      const weapons = live.filter((a) => a.kind === 'weapon' && !a.key);
+      if (gk === 'primaryfire' && !held.length && weapons.length === 1) return weapons;
+      return [];
+    }
+    // "Discord Orb" for Orb of Discord, "Heal Blossom" for Healing Blossom: the same words, put or bent another way
+    const bag = (s) => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w && w !== 'of' && w !== 'the').map((w) => w.replace(/(?:ing|s)$/, '')).sort().join(' ');
+    const sameWords = kit.abilities.filter((a) => bag(a.name.split(/\s[-–—]\s|\s*\(/)[0]) === bag(base));
+    if (sameWords.length) return sameWords;
     if (gk.length < 5) return [];
-    const loose = [...abilityByKey.entries()].filter(([k]) => k.length >= 5 && (k.includes(gk) || gk.includes(k))).flatMap(([, v]) => v);
+    const one = gk.replace(/s$/, ''); // "Chainguns" for the two chainguns
+    const loose = [...abilityByKey.entries()].filter(([k]) => k.length >= 5 && (k.includes(gk) || gk.includes(k) || (one.length >= 5 && k.includes(one)))).flatMap(([, v]) => v);
     if (loose.length) return loose;
     const near = fuzzy(abilityNames, base);
     return near ? abilityByKey.get(key(near)) : [];
@@ -436,6 +461,8 @@ for (const hero of heroes) {
     const context = `${e.group ?? ''} ${e.hitVolumes ? 'hit volume' : ''}`;
     e.perk = e.group && (e.slotHint || perkNames.has(key(e.group))) ? perkNames.get(key(e.group)) ?? e.group : null;
     e.abilities = e.perk ? matchAbility(e.perk) : matchAbility(e.group);
+    // a heading that is no ability of this hero ("Take Aim"): a remark under it is a remark about the hero
+    if (e.group && !e.perk && !e.abilities.length && !e.isNewName && !e.heroIntro && e.r.kind !== 'num' && e.r.kind !== 'rel') e.group = null;
     if (e.perkIntro || e.heroIntro || e.isNewName) {
       e.tone = 'new'; // the description of something that arrives, numbers and all
     } else if (e.r.kind === 'num' || e.r.kind === 'rel') {
