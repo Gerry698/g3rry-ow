@@ -1,0 +1,19 @@
+{
+ "doctrine": {
+  "Infuse": "灌注"
+ },
+ "hudson": {
+  "Stakeout": "严密盯梢",
+  "Interrogator": "审讯者",
+  "Weatherproof": "挡雨伞",
+  "Roughhouse": "大摆拳",
+  "High Line": "飞檐索",
+  "Lights Out": "关灯开揍"
+ },
+ "shion": {
+  "Evade": "机动闪避"
+ },
+ "sigma": {
+  "Gravitic Flux": "引力乱流"
+ }
+}

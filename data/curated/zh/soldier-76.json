@@ -1,0 +1,99 @@
+{
+ "names": {
+  "Recycled Pulse Munitions": "脉冲弹药回收"
+ },
+ "descs": {
+  "Automatic assault weapon.": "全自动突击武器",
+  "Automatically aims your weapon at targets in view.": "自动瞄准视野范围内的敌人",
+  "Biotic Field’s healing is increased by 100% on allies below half health.": "“生物力场”对生命值低于一半的盟友治疗量提高100%",
+  "Deploy a field that heals you and your allies.": "部署一个可以治疗自己和盟友的力场",
+  "During Tactical Visor, Helix Rockets' cooldown is reduced by 80% and no longer interrupts firing Heavy Pulse Rifle.": "“战术目镜”持续期间，“螺旋飞弹”的冷却时间缩短80%，且不会打断“重型脉冲步枪”射击",
+  "Helix Rockets reload 15 ammo if they damage an enemy.": "“螺旋飞弹”对敌人造成伤害时装填15发弹药",
+  "Helix Rockets' projectile speed is increased by 50%.": "“螺旋飞弹”的弹道速度加快50%",
+  "Launch a volley of explosive rockets.": "射出一连串高爆飞弹",
+  "Run faster while moving forward.": "快速向前移动",
+  "Sprint's movement speed bonus gradually increases by an additional 20% over 1.5 seconds.": "“疾跑”的移动速度加成在1.5秒内逐渐额外提高20%",
+  "Sprint’s speed is increased by 20% and reload can be performed while sprint is active.": "“疾跑”速度提高20%，且疾跑时可以装填弹药",
+  "Stim Pack replaces Biotic Field. On use, Soldier: 76 heals for 30 health per second and gains 20% increased attack speed for 5 seconds.": "“强化药剂”会替代“生物力场”。使用后，“士兵：76”每秒治疗30点生命值，攻击速度提高20%，持续5秒"
+ },
+ "values": {
+  "+50% → +70% over 1.5 seconds": "1.5秒内+50% → +70%",
+  "-50% (max reload penalty)": "-50%（装填时最大惩罚）",
+  "1 - 3 meters (falloff start - max)": "1 - 3米（衰减起始-最大）",
+  "1.5 seconds animation": "1.5秒动画",
+  "40 (direct hit bonus)": "40（直接命中额外伤害）",
+  "40 – 20 (splash, self)": "40 – 20（溅射，自身）",
+  "7.2 m/s (max)": "7.2米/秒（最大）",
+  "80 – 40 (splash, enemy)": "80 – 40（溅射，敌方）"
+ },
+ "labels": {
+  "Biotic Field's healing": "“生物力场”的治疗量",
+  "Cast time": "施放时间",
+  "Cooldown": "冷却时间",
+  "Damage": "伤害",
+  "Explosion damage": "爆炸伤害",
+  "Healing per second": "每秒治疗量",
+  "Health": "生命值",
+  "Helix Rocket projectile speed": "“螺旋飞弹”弹道速度",
+  "Helix Rockets cooldown": "“螺旋飞弹”冷却时间",
+  "Movement speed bonus": "移动速度加成",
+  "Number of shots to reach maximum recoil": "达到最大后坐力所需射击次数",
+  "Sprint's speed": "“疾跑”速度",
+  "Time required to hit maximum speed": "达到最大速度所需时间",
+  "description has been changed to \"Biotic Field's healing": "“生物力场”的治疗量（描述更改）"
+ },
+ "lines": {
+  "Added: Using Helix Rockets no longer interrupts primary fire during Tactical Visor.": "新增：“战术目镜”期间使用“螺旋飞弹”不再打断主要攻击模式",
+  "Anti-heal removed. Now deals 75 self-damage on use.": "移除了禁疗效果。现在使用时会对自身造成75点伤害",
+  "Biotic Field can be used as a Stim Pack, increasing Attack Speed and Reload Speed by 30% while being unhealable for 4 seconds.": "“生物力场”可作为“强化药剂”使用，使攻击速度和装填速度提高30%，但4秒内无法受到治疗",
+  "Biotic Field's healing is increased by 100% on critical health allies.": "“生物力场”对生命值危急的盟友治疗量提高100%",
+  "Cooldown increased from 15 to 18 seconds.": "冷却时间从15秒延长至18秒",
+  "Cooldown reduced from 18 to 15 seconds.": "冷却时间从18秒缩短至15秒",
+  "Damage increased from 18 to 19.": "伤害从18提高至19",
+  "Explosion damage increased from 80 to 90.": "爆炸伤害从80提高至90",
+  "Healing per second increased from 35 to 40.": "每秒治疗量从35提高至40",
+  "Health increased from 200 to 250.": "生命值从200提高至250",
+  "Helix Rocket projectile speed increased by 50%.": "“螺旋飞弹”的弹道速度提高50%",
+  "Helix Rockets reload 15 ammo if they damage an enemy.": "“螺旋飞弹”对敌人造成伤害时装填15发弹药",
+  "Is now activated by using Weapon Swap.": "现在通过切换武器键激活",
+  "Now uses the smaller 0.05 meter hitscan projectile size modifier. Total projectile size is now 0.05 meters .": "现在使用较小的0.05米即时命中弹道尺寸修正。总弹道尺寸现在为0.05米",
+  "Number of shots to reach maximum recoil increased from 4 to 6": "达到最大后坐力所需的射击次数从4次增加至6次",
+  "Recoil reduced 12%": "后坐力降低12%",
+  "Sprint's speed is increased by 20% and Reload can be performed while Sprint is active.": "“疾跑”速度提高20%，且疾跑时可以装填弹药"
+ },
+ "official": {
+  "names": {
+   "Agility Training": "敏捷训练",
+   "Biotic Field": "生物力场",
+   "Field Emergency": "急救力场",
+   "Full Stride": "全速疾奔",
+   "Heavy Pulse Rifle": "重型脉冲步枪",
+   "Helix Propulsion": "螺旋推进",
+   "Helix Rockets": "螺旋飞弹",
+   "Sprint": "疾跑",
+   "Stim Pack": "强化药剂",
+   "Tactical Salvo": "战术齐射",
+   "Tactical Visor": "战术目镜"
+  },
+  "lines": {
+   "Added a custom setting allowing Sprint to cancel reload.": "添加了一个自定义设置，让玩家可以通过疾跑取消装填弹药",
+   "Can now reload while sprinting.": "现在可以在疾跑时装填弹药",
+   "Cast time reduced from 0.4 to 0.15 seconds.": "施放时间从0.4秒缩短至0.15秒",
+   "Explosion damage reduced from 90 to 80.": "爆炸伤害从90降低至80",
+   "Helix Rockets cooldown is reduced by 80% during Tactical Visor.": "“战术目镜”持续期间，“螺旋飞弹”的冷却时间缩短80%",
+   "Movement speed bonus reduced from 25% to 20%.": "移动速度加成从25%降低至20%",
+   "New Minor Perk.": "新次级威能",
+   "New.": "新增",
+   "Now changed so that Stim Pack replaces Biotic Field and now heals Soldier: 76 for 30 health per second and gains 20% increased attack speed for 5 seconds.": "现在“强化药剂”会替代“生物力场”，为“士兵：76”每秒治疗30点生命值，攻击速度提高20%，持续5秒",
+   "On PC platforms, Stim Pack default button changed from \"Next Weapon\" to \"Equip Weapon 1.\"": "在PC平台上，“强化药剂”的默认按键从“下一武器”改为“装备武器 1”",
+   "Primary fire now uses the larger projectile size (0.07 meters).": "主要攻击模式现在使用较大的射弹尺寸（0.07米）",
+   "Reloading while sprinting reduces Sprint's movement speed bonus by 50%, diminishing over the duration.": "疾跑时装填弹药会使疾跑的移动速度加成降低50%，该惩罚效果会在持续期间不断衰减",
+   "Removed.": "已移除",
+   "Sprint's movement speed bonus gradually increases by an additional 25% over 2 seconds.": "疾跑的移动速度加成在2秒内逐渐额外提高25%",
+   "Stim Pack anti-heal is now cleansable.": "强化药剂的禁疗效果现在可以被净化",
+   "The description has been changed to \"Biotic Field's healing is increased by 100% on Low health targets.\"": "描述改为“生物力场对低生命值目标的治疗量提高100%。”",
+   "Time required to hit maximum speed reduced from 2 to 1.5 seconds.": "到达最大速度所需的时间从2秒缩短至1.5秒",
+   "Ultimate cost increased 10%.": "终极技能消耗提高10%"
+  }
+ }
+}

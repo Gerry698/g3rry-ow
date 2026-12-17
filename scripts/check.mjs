@@ -34,6 +34,7 @@ const index = await json(join(dataDir, 'index.json'));
 async function checkPage(file) {
   const html = await readFile(join(DIST, file), 'utf8');
   must(!/\{\{[A-Z_]+\}\}/.test(html), `${file}: a template field was left unfilled`);
+  must(!/unofficial/i.test(html), `${file}: filler copy is back`);
   for (const m of html.matchAll(/(?:src|href)="(\/[^"#?]*)"/g)) {
     const target = m[1].endsWith('/') ? join(m[1], 'index.html') : m[1];
     must(existsSync(join(DIST, target)), `${file}: points at ${m[1]}, which is not in dist`);
@@ -109,6 +110,64 @@ for (const entry of index.heroes) {
   }
 }
 
+// ---- the Chinese of everything ------------------------------------------------------------------------------------
+// The Chinese page shows no English but a hero's own name beside its Chinese one, so every string of the data needs
+// its Chinese: a name, a label, a description, a value with words in it, a line of the notes.
+const zhGaps = [];
+const gap = (what) => zhGaps.push(what);
+const HAN = /[\u3400-\u9fff]/;
+for (const entry of index.heroes) {
+  if (!entry.zh) gap(`${entry.slug}: hero name`);
+  if (entry.subrole && !index.subroles?.[entry.subrole]?.zh) gap(`${entry.slug}: sub-role ${entry.subrole}`);
+  const hero = heroes.get(entry.slug);
+  if (!hero) continue;
+  for (const a of hero.abilities) {
+    if (!a.zh) gap(`${entry.slug}: ability ${a.name}`);
+    if (a.desc && !a.desc.z) gap(`${entry.slug}: description of ${a.name}`);
+    for (const st of a.stats) for (const v of st.v) if (!v.z && /[A-Za-z]{2,}/.test(v.s)) gap(`${entry.slug}: value "${v.s}"`);
+  }
+  for (const f of hero.hp) for (const v of f.v) if (!v.z && /[A-Za-z]{2,}/.test(v.s)) gap(`${entry.slug}: value "${v.s}"`);
+  for (const perk of hero.perks) if (!perk.zh) gap(`${entry.slug}: perk ${perk.name}`);
+  for (const row of hero.rows) {
+    if (row.a && !row.az) gap(`${entry.slug}: label "${row.a}"`);
+    if (row.g && !row.gz) gap(`${entry.slug}: heading "${row.g}"`);
+    for (const ev of row.ev) if (!ev.z) gap(`${entry.slug}: line "${ev.t}"`);
+  }
+}
+for (const season of index.seasons) if (season.name && !season.zh) gap(`season name "${season.name}"`);
+for (const g of index.globals) if (!g.z || (g.g && !g.gz)) gap(`global line "${g.t}"`);
+for (const what of zhGaps.slice(0, 20)) fail(`no Chinese for ${what}`);
+if (zhGaps.length > 20) fail(`… and ${zhGaps.length - 20} more strings without Chinese`);
+
+// ---- buffs and nerfs ----------------------------------------------------------------------------------------------
+// A verdict that was once wrong stays checked: a perk that now costs two more seconds of cooldown is a nerf.
+const lineTone = (slug, patch, text) => heroes.get(slug)?.rows.flatMap((r) => r.ev).find((e) => index.patches[e.p].id === patch && e.t === text)?.tone;
+must(lineTone('sojourn', '2026-12-08', 'Now also increases Power Slide cooldown by 2 seconds.') === 'nerf', 'Sojourn 2026-12-08: the longer Power Slide cooldown is not read as a nerf');
+// One change handed to many heroes at once is counted apart from each hero's own buffs and nerfs.
+const sweepAt = (kind, patch) => (index.sweeps ?? []).some((x) => x.k === kind && index.patches[x.p].id === patch);
+must(sweepAt('knockback', '2026-12-08'), 'the 2026-12-08 knockback pass is not marked as one sweep');
+must(sweepAt('hv', '2026-10-06'), 'the 2026-10-06 hit-volume pass is not marked as one sweep');
+for (const entry of index.heroes) {
+  must(entry.m.every((cell) => cell.length === 5 && inRange(cell[0])), `${entry.slug}: a patch cell is malformed`);
+  const buffs = entry.m.reduce((n, cell) => n + cell[1], 0);
+  const nerfs = entry.m.reduce((n, cell) => n + cell[2], 0);
+  must(buffs === entry.buff && nerfs === entry.nerf, `${entry.slug}: the totals (${entry.buff}/${entry.nerf}) are not the sum of the patches (${buffs}/${nerfs})`);
+}
+
+// ---- what the search looks through ---------------------------------------------------------------------------------
+if (existsSync(join(dataDir, 'search.json')) && existsSync(join(dataDir, 'py.json'))) {
+  const search = await json(join(dataDir, 'search.json'));
+  const sounds = new Set(Object.values(await json(join(dataDir, 'py.json'))).join(''));
+  must(search.e.length > 3000, `the search holds only ${search.e.length} entries`);
+  const silent = new Set();
+  for (const [kind, hero, en, zh, , , parentZh] of search.e) {
+    must(kind >= 0 && kind <= 3 && index.heroes[hero], `a search entry is malformed ("${en}")`);
+    for (const c of `${zh}${parentZh}`) if (HAN.test(c) && !sounds.has(c)) silent.add(c);
+  }
+  must(silent.size === 0, `no pinyin for ${[...silent].join('')}: run scripts/pinyin.mjs`);
+  for (const kind of [0, 1, 2, 3]) must(search.e.some((e) => e[0] === kind), `the search has no entries of kind ${kind}`);
+} else fail('search.json or py.json is missing');
+
 // ---- pictures -----------------------------------------------------------------------------------------------------
 for (const slug of index.img?.hero ?? []) must(existsSync(join(DIST, 'img', 'hero', `${slug}.webp`)), `portrait missing: ${slug}`);
 for (const [slug, names] of Object.entries(index.img?.ability ?? {})) {
@@ -177,7 +236,7 @@ for (const file of files) {
   }
 }
 
-finish(`${index.heroes.length} hero pages, ${P} patches, ${events} changes, ${tokens} tracked numbers, ${files.length} files (${(bytes / 1e6).toFixed(1)} MB)`);
+finish(`${index.heroes.length} hero pages, ${P} patches, ${events} changes, ${tokens} tracked numbers, every string in Chinese, ${files.length} files (${(bytes / 1e6).toFixed(1)} MB)`);
 
 function finish(summary) {
   if (problems.length) {

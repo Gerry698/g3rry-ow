@@ -1,0 +1,50 @@
+{
+ "descs": {
+  "Convert 100 health to shields. Roughhouse regenerates 75 shields over 2 seconds on impact": "将100点生命值转化为护盾。“大摆拳”击中时，在2秒内恢复75点护盾",
+  "Dash forward and strike enemies slowing their movement": "向前疾冲给敌人一拳，减缓其移动速度",
+  "Eliminations reset the cooldown of Roughhouse": "造成消灭会重置“大摆拳”的冷却时间",
+  "Enemies that are capturing or contesting the objective are revealed to you.": "正在占领或争夺目标的敌人会向你显示位置",
+  "Fire an explosive that plunges the enemy into darkness, limiting their visibility. Increases Hudson's attack and movement speed": "发射一枚爆炸物，用黑暗笼罩敌人，限制其视野。加快哈德逊的攻击速度和移动速度",
+  "Handgun that fires four simultaneuos shots": "一击同时射出四发子弹的手枪",
+  "Health packs restore 30 additional health and reveal enemies that pick them up": "急救包恢复的生命值提高30点，并使拾取急救包的敌人显示位置",
+  "Launch a grappling hand that attaches to terrain, swinging you forward": "用飞索将手发射出去抓住地形，向前飞荡",
+  "Open your unbreakable umbrella to knock back enemies and block incoming damage": "撑开无懈可击的雨伞，击退敌人并阻挡伤害",
+  "Weatherproof lasts 1 additional second": "“挡雨伞”持续时间延长1秒"
+ },
+ "values": {
+  "+30 from health packs": "急救包额外+30",
+  "+30% (self)": "+30%（自身）",
+  "+50% (self)": "+50%（自身）",
+  "0.06 meters (outer shot)": "0.06米（外围每发）",
+  "0.08 meters (center shot)": "0.08米（中心一发）",
+  "0.75 seconds (immobilize)": "0.75秒（定身）",
+  "1 center shot": "中心1发",
+  "10 meters (view distance)": "10米（可视距离）",
+  "11 (per outer shot)": "11（外围每发）",
+  "12 meters (explosion)": "12米（爆炸）",
+  "2 seconds (effect)": "2秒（效果）",
+  "20(over time)": "20（持续）",
+  "25 m/s (max)": "25米/秒（最大）",
+  "3 outer shots": "外围3发",
+  "35 (center shot)": "35（中心一发）",
+  "37.5 per second (shields)": "每秒37.5（护盾）",
+  "40 (initial hit)": "40（初始命中）",
+  "50% (Self)": "50%（自身）",
+  "68 (per volley)": "68（每轮齐射）"
+ },
+ "official": {
+  "names": {
+   "High Line": "飞檐索",
+   "Interrogator": "审讯者",
+   "Knockout": "一拳KO",
+   "Lights Out": "关灯开揍",
+   "Roughhouse": "大摆拳",
+   "Stakeout": "严密盯梢",
+   "Static Recharge": "静电充能",
+   "Storm Protection": "抵御风雪",
+   "Weatherproof": "挡雨伞",
+   "Wiretap": "隐秘监听"
+  },
+  "lines": {}
+ }
+}

@@ -1,5 +1,7 @@
 // Shared pieces: DOM helper, language, labels for seasons and patches, the marks of the timeline, the tooltip.
 
+import { FIELD } from './fields.js';
+
 export const BOOT = window.__OW ?? { a: '', d: '/data', page: 'home' };
 
 export function h(tag, attrs, ...kids) {
@@ -10,7 +12,7 @@ export function h(tag, attrs, ...kids) {
     else if (k === 'html') node.innerHTML = v;
     else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
     else if (k === 'data') Object.assign(node.dataset, v);
-    else if (k === 'style' && typeof v === 'object') Object.assign(node.style, v);
+    else if (k === 'style' && typeof v === 'object') for (const [p, val] of Object.entries(v)) p.startsWith('--') ? node.style.setProperty(p, val) : (node.style[p] = val);
     else node.setAttribute(k, v === true ? '' : v);
   }
   for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) node.append(kid);
@@ -19,47 +21,65 @@ export function h(tag, attrs, ...kids) {
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-export async function getJSON(path) {
-  const res = await fetch(BOOT.d + path);
-  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-  return res.json();
+const jsonCache = new Map();
+/** Data files never change under one build: each is fetched once. */
+export function getJSON(path) {
+  if (!jsonCache.has(path)) {
+    jsonCache.set(
+      path,
+      fetch(BOOT.d + path).then((res) => {
+        if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+        return res.json();
+      }),
+    );
+    jsonCache.get(path).catch(() => jsonCache.delete(path));
+  }
+  return jsonCache.get(path);
 }
 
 // ---- language -------------------------------------------------------------------------------------------------------
 const STRINGS = {
   en: {
     brand: 'Balance Timeline',
-    brandSub: 'Overwatch · unofficial',
-    search: 'Find a hero',
+    tagline: 'Every buff and nerf of every Overwatch hero, patch by patch.',
+    search: 'Search heroes, abilities, perks, stats',
+    searchShort: 'Search',
     tank: 'Tank',
     damage: 'Damage',
     support: 'Support',
     latest: 'Latest patch',
     roster: 'Heroes',
-    matrix: 'Balance matrix',
-    matrixSub: 'Every hero, every half season. Green on top: buffs. Red below: nerfs. Violet: a change handed to many heroes at once.',
+    ledger: 'Balance ledger',
     live: 'Live',
-    launch: 'Launch',
+    launch: 'Season start',
     mid: 'Midseason',
     hotfix: 'Hotfix',
     season: (n) => `Season ${n}`,
     buffs: 'buffs',
     nerfs: 'nerfs',
+    buff: 'Buff',
+    nerf: 'Nerf',
+    shift: 'Change',
+    new: 'New',
+    removedTone: 'Removed',
     other: 'other',
     changesIn: 'In this patch',
-    noChanges: (name) => `Nothing changed for ${name} in this patch.`,
-    lastChanged: 'Last changed',
-    notes: 'Official notes',
+    lastChange: 'Latest change',
+    noChangesYet: (name) => `No change to ${name} on record up to this patch.`,
+    notes: 'Patch notes',
     asOf: 'As of',
     toLive: 'Back to live',
     prev: 'Previous patch',
     next: 'Next patch',
     table: 'Kit',
-    log: 'Patch log',
+    log: 'Change log',
     changedOnly: 'Changed only',
     hotfixes: 'Hotfixes',
     all: 'All',
-    perksEra: 'Perks',
+    sincePerks: 'Since perks',
+    lastN: (n) => `Last ${n} seasons`,
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
     general: 'General',
     globalRow: 'All heroes · role',
     changes: 'Behaviour',
@@ -67,7 +87,6 @@ const STRINGS = {
     minor: 'Minor',
     major: 'Major',
     retired: 'Retired',
-    retiredPerks: 'Former perks',
     fromNotes: 'Read from the patch notes: this number is not on the hero card.',
     liveIs: 'Live',
     startGuess: 'Arrival not announced in the notes: placed where its slot had room.',
@@ -80,79 +99,103 @@ const STRINGS = {
     now: 'now',
     notYet: 'Not in the game yet',
     gapNote: 'The notes skip a step here: the old value does not match the last one recorded.',
-    global: 'Handed to many heroes at once',
-    history: 'History',
+    global: 'Given to many heroes at once',
     noHistory: 'No recorded change since Overwatch 2 launched.',
-    lines: 'lines',
+    lines: 'changes',
     notFound: 'No such page.',
     home: 'All heroes',
-    footer1: 'An unofficial fan site, not affiliated with Blizzard Entertainment. Overwatch, its heroes and their art are Blizzard’s.',
-    footer2: 'Changes are quoted from the official patch notes and link back to them. Today’s values are checked against the Overwatch Wiki. Core 5v5 only.',
-    dataAsOf: 'Data as of',
-    partOf: 'Part of',
+    sources: 'Sources',
+    blizzardNotes: 'Blizzard patch notes',
+    dataAsOf: 'Through',
+    rights: 'Overwatch and its art belong to Blizzard Entertainment.',
     wikiNewer: 'The hero card is behind the notes here; the notes’ value is shown.',
-    effect: 'Effect',
-    arrived: 'Joined',
-    key_: { 'primary fire': 'Primary', 'secondary fire': 'Secondary', 'ability 1': 'Ability 1', 'ability 2': 'Ability 2', 'ability 3': 'Ability 3', ultimate: 'Ultimate', crouch: 'Crouch', jump: 'Jump', reload: 'Reload', 'quick melee': 'Melee' },
+    unchanged: 'Never changed',
+    heroesChanged: (n) => `${n} heroes changed`,
+    leanBuff: 'mostly buffed',
+    leanNerf: 'mostly nerfed',
+    range: 'Range',
+    sort: 'Sort',
+    sortRole: 'By role',
+    sortNet: 'Net buffs',
+    sortCount: 'Most changed',
+    total: 'Total',
+    hero: 'Hero',
+    openHero: 'Open hero page',
+    loading: 'Loading',
+    nothing: 'No change',
+    kHero: 'Hero',
+    kAbility: 'Ability',
+    kPerk: 'Perk',
+    kStat: 'Stat',
+    noHits: 'Nothing found.',
+    closest: 'No exact match. Closest results:',
+    hintKeys: '↑↓ to move · Enter to open · Esc to close',
+    tryThese: 'Try a hero, an ability, a perk or a stat, in English, Chinese or pinyin: “ana”, “sleep dart”, “冷却时间”, “suojieen”.',
+    filterAll: 'All',
+    halfStart: 'start',
+    halfMid: 'mid',
+    sweepOf: (what, n) => `${what}: one change across ${n} heroes`,
+    hitVolumes: 'Hit volumes',
+    key_: { 'primary fire': 'Primary fire', 'secondary fire': 'Secondary fire', 'ability 1': 'Ability 1', 'ability 2': 'Ability 2', 'ability 3': 'Ability 3', ultimate: 'Ultimate', crouch: 'Crouch', jump: 'Jump', reload: 'Reload', 'quick melee': 'Melee' },
     kind: { weapon: 'Weapon', ability: 'Ability', ultimate: 'Ultimate', passive: 'Passive', minor: 'Minor perk', major: 'Major perk', hero: 'Hero' },
-    field: {
-      health: 'Health', armor: 'Armor', shield: 'Shields', shields: 'Shields', damage: 'Damage', heal: 'Healing', cooldown: 'Cooldown', duration: 'Duration',
-      cast_time: 'Cast time', range: 'Range', pspeed: 'Projectile speed', pradius: 'Projectile radius', radius: 'Radius', fire_rate: 'Rate of fire',
-      ammo: 'Ammo', mspeed: 'Move speed', kbspeed: 'Knockback', reload_time: 'Reload', ult_req: 'Ultimate cost', mspeed_buff: 'Speed bonus',
-      damage_falloff_range: 'Falloff range', spread: 'Spread', ammo_drain: 'Ammo use', pellets: 'Pellets', mspeed_pen: 'Speed penalty', overhealth: 'Overhealth',
-      height: 'Height', mspeed_slow: 'Slow', damage_red: 'Damage reduction', damage_reduction: 'Damage reduction', barrier_health: 'Barrier health',
-      charges: 'Charges', view_angle: 'Angle', energy: 'Energy', headshot_mod: 'Critical multiplier', damage_amp: 'Damage boost', kbmod: 'Knockback modifier',
-      width: 'Width', healing_mod: 'Healing modifier', aoe: 'Area', knockback: 'Knockback',
-    },
-    epoch: (e) => e.en,
-    epochShort: (i) => ['Overwatch 2', 'S9 overhaul', 'Perks', '2026'][i],
+    variant: {},
+    field: FIELD.en,
+    unit: { s: 's', m: 'm', 'm/s': 'm/s', '/s': '/s', hp: 'hp' },
+    epochShort: (i) => ['Overwatch 2', 'Season 9 overhaul', 'Perks', '2026'][i],
   },
   zh: {
     brand: '平衡时间线',
-    brandSub: '守望先锋 · 非官方',
-    search: '查找英雄',
+    tagline: '《守望先锋》每位英雄的每一次增强与削弱，逐个补丁。',
+    search: '搜索英雄、技能、威能、数值',
+    searchShort: '搜索',
     tank: '重装',
     damage: '输出',
     support: '支援',
     latest: '最新补丁',
     roster: '英雄',
-    matrix: '平衡矩阵',
-    matrixSub: '所有英雄 × 每半个赛季。上半绿色为增强，下半红色为削弱，紫色为同时发给多名英雄的改动。',
+    ledger: '平衡总览',
     live: '当前',
     launch: '赛季初',
     mid: '赛季中',
     hotfix: '热修',
-    season: (n) => `第 ${n} 赛季`,
+    season: (n) => `第${n}赛季`,
     buffs: '增强',
     nerfs: '削弱',
+    buff: '增强',
+    nerf: '削弱',
+    shift: '调整',
+    new: '新增',
+    removedTone: '移除',
     other: '其他',
     changesIn: '本次补丁',
-    noChanges: (name) => `这个补丁没有改动${name}。`,
-    lastChanged: '最近一次改动',
-    notes: '官方补丁说明',
+    lastChange: '最近一次改动',
+    noChangesYet: (name) => `截至这个补丁，${name}还没有改动记录。`,
+    notes: '补丁说明',
     asOf: '截至',
     toLive: '回到当前',
     prev: '上一个补丁',
     next: '下一个补丁',
     table: '技能面板',
-    log: '补丁记录',
+    log: '改动记录',
     changedOnly: '只看改过的',
     hotfixes: '热修',
     all: '全部',
-    perksEra: '威能时期',
+    sincePerks: '威能以来',
+    lastN: (n) => `近${n}个赛季`,
+    zoomIn: '放大',
+    zoomOut: '缩小',
     general: '基础',
     globalRow: '全体 · 职责改动',
     changes: '机制改动',
     perks: '威能',
-    minor: '次要',
+    minor: '次级',
     major: '主要',
     retired: '已移除',
-    retiredPerks: '历史威能',
     fromNotes: '此数值读自补丁说明，英雄面板上没有这一项。',
     liveIs: '当前',
     startGuess: '补丁说明没有宣布它的加入：按栏位空出的时间放置。',
     endGuess: '补丁说明没有宣布它的移除：按栏位被替换的时间放置。',
-    removed: '移除',
+    removed: '已移除',
     toKit: '并入基础技能',
     movedTo: (slot) => `改为${slot}威能`,
     formerly: '原名',
@@ -161,43 +204,62 @@ const STRINGS = {
     notYet: '尚未上线',
     gapNote: '补丁说明在这里缺了一步：旧值与上一次记录的新值对不上。',
     global: '同时发给多名英雄的改动',
-    history: '历史',
-    noHistory: '《守望先锋 2》上线以来没有改动记录。',
-    lines: '条',
+    noHistory: '《守望先锋》“归来”上线以来没有改动记录。',
+    lines: '条改动',
     notFound: '没有这个页面。',
     home: '全部英雄',
-    footer1: '非官方玩家站点，与暴雪娱乐无关。《守望先锋》及其英雄、美术素材归暴雪所有。',
-    footer2: '改动内容引自官方补丁说明，每条都可点回原文。当前数值与 Overwatch Wiki 核对。只收录 5v5 核心模式。',
-    dataAsOf: '数据截至',
-    partOf: '属于',
+    sources: '来源',
+    blizzardNotes: '暴雪官方补丁说明',
+    dataAsOf: '更新至',
+    rights: '《守望先锋》及其美术素材归暴雪娱乐所有。',
     wikiNewer: '英雄面板尚未跟上补丁说明，这里显示的是说明里的数值。',
-    effect: '效果',
-    arrived: '加入',
-    key_: { 'primary fire': '主要攻击', 'secondary fire': '辅助攻击', 'ability 1': '技能 1', 'ability 2': '技能 2', 'ability 3': '技能 3', ultimate: '终极技能', crouch: '下蹲', jump: '跳跃', reload: '装填', 'quick melee': '近战' },
-    kind: { weapon: '武器', ability: '技能', ultimate: '终极技能', passive: '被动', minor: '次要威能', major: '主要威能', hero: '英雄' },
-    field: {
-      health: '生命值', armor: '护甲', shield: '护盾', shields: '护盾', damage: '伤害', heal: '治疗量', cooldown: '冷却时间', duration: '持续时间',
-      cast_time: '施放时间', range: '射程', pspeed: '弹道速度', pradius: '弹道半径', radius: '作用半径', fire_rate: '射速',
-      ammo: '弹药', mspeed: '移动速度', kbspeed: '击退', reload_time: '装填时间', ult_req: '终极技能充能', mspeed_buff: '移速加成',
-      damage_falloff_range: '伤害衰减距离', spread: '散布', ammo_drain: '弹药消耗', pellets: '弹丸数', mspeed_pen: '移速惩罚', overhealth: '额外生命值',
-      height: '高度', mspeed_slow: '减速', damage_red: '伤害减免', damage_reduction: '伤害减免', barrier_health: '屏障生命值',
-      charges: '充能次数', view_angle: '角度', energy: '能量', headshot_mod: '爆击倍率', damage_amp: '伤害增幅', kbmod: '击退修正',
-      width: '宽度', healing_mod: '治疗修正', aoe: '范围', knockback: '击退',
+    unchanged: '从未改动',
+    heroesChanged: (n) => `${n} 名英雄有改动`,
+    leanBuff: '偏增强',
+    leanNerf: '偏削弱',
+    range: '范围',
+    sort: '排序',
+    sortRole: '按职责',
+    sortNet: '净增强',
+    sortCount: '改动最多',
+    total: '合计',
+    hero: '英雄',
+    openHero: '打开英雄页',
+    loading: '加载中',
+    nothing: '无改动',
+    kHero: '英雄',
+    kAbility: '技能',
+    kPerk: '威能',
+    kStat: '数值',
+    noHits: '没有找到。',
+    closest: '没有完全匹配，以下是最接近的结果：',
+    hintKeys: '↑↓ 选择 · 回车打开 · Esc 关闭',
+    tryThese: '可以搜英雄、技能、威能或数值，中文、英文、拼音都行：“安娜”“sleep dart”“冷却时间”“suojieen”。',
+    filterAll: '全部',
+    halfStart: '初',
+    halfMid: '中',
+    sweepOf: (what, n) => `${what}：一次调整 ${n} 名英雄`,
+    hitVolumes: '判定体积',
+    key_: { 'primary fire': '主要攻击模式', 'secondary fire': '辅助攻击模式', 'ability 1': '技能1', 'ability 2': '技能2', 'ability 3': '技能3', ultimate: '终极技能', crouch: '蹲伏', jump: '跳跃', reload: '装填', 'quick melee': '近身攻击' },
+    kind: { weapon: '武器', ability: '技能', ultimate: '终极技能', passive: '被动技能', minor: '次级威能', major: '主要威能', hero: '英雄' },
+    variant: {
+      'Hip Fire': '腰射', ADS: '开镜', 'Primary Fire': '主要攻击模式', 'Secondary Fire': '辅助攻击模式', 'Recon Form': '侦察模式', 'Assault Form': '强攻模式',
+      'Sentry Form': '哨卫模式', Mech: '机甲', Pilot: '驾驶员', 'Omnic Form': '智械形态', 'both forms': '两种形态', 'Nemesis Form': '天罚形态',
     },
-    epoch: (e) => e.zh,
-    epochShort: (i) => ['守望先锋 2', 'S9 大改', '威能', '2026'][i],
+    field: FIELD.zh,
+    unit: { s: '秒', m: '米', 'm/s': '米/秒', '/s': '/秒', hp: '' },
+    epochShort: (i) => ['守望先锋“归来”', '第9赛季大改', '威能上线', '2026'][i],
   },
 };
 
 export let lang = (() => {
   const asked = new URLSearchParams(location.search).get('lang');
-  const saved = (() => {
-    try {
-      return localStorage.getItem('ow.lang');
-    } catch {
-      return null;
-    }
-  })();
+  let saved = null;
+  try {
+    saved = localStorage.getItem('ow.lang');
+  } catch {
+    /* private mode */
+  }
   const pick = asked ?? saved ?? (navigator.language?.toLowerCase().startsWith('zh') ? 'zh' : 'en');
   return pick === 'zh' ? 'zh' : 'en';
 })();
@@ -220,7 +282,29 @@ export function t(id, ...args) {
 export const tField = (f) => STRINGS[lang].field[f] ?? STRINGS.en.field[f] ?? f.replace(/_/g, ' ');
 export const tKind = (k) => STRINGS[lang].kind[k] ?? k;
 export const tKey = (k) => STRINGS[lang].key_[k] ?? k;
-export const heroName = (hero) => (lang === 'zh' && hero.zh ? hero.zh : hero.name);
+export const tVariant = (v) => STRINGS[lang].variant[v] ?? v;
+export const tUnit = (u) => STRINGS[lang].unit[u] ?? u ?? '';
+const SWEEP_FIELD = { ultcost: 'ult_req', psize: 'pradius', firerate: 'fire_rate', cast: 'cast_time', reload: 'reload_time', falloff: 'damage_falloff_range', barrier: 'barrier_health', angle: 'view_angle' };
+/** What a change handed to many heroes at once was about: "Knockback", "判定体积". */
+export const sweepName = (k) => (k === 'hv' ? t('hitVolumes') : tField(SWEEP_FIELD[k] ?? k));
+export const tTone = (tone) => t(tone === 'removed' ? 'removedTone' : tone);
+/** The Chinese of a data string when the page is in Chinese and the data has it; the English otherwise. */
+export const L = (o, en = 'name', zh = 'zh') => (lang === 'zh' && o?.[zh] ? o[zh] : o?.[en]);
+export const heroName = (hero) => L(hero);
+export const subroleName = (I, s) => (lang === 'zh' ? I.subroles?.[s]?.zh ?? s : s);
+/** A value of the card in the page's language, with its tracked numbers at their places in that rendering. */
+export function vL(v) {
+  if (lang !== 'zh' || !v?.z) return v;
+  if (!v._z) v._z = { s: v.z, n: v.n && v.za ? v.n.map((tok, i) => ({ ...tok, at: v.za[i] })) : undefined };
+  return v._z;
+}
+/** A number with its unit, the way each language writes it: "6 s", "6秒". */
+export function withUnit(v, u) {
+  if (!u) return String(v);
+  const unit = tUnit(u);
+  if (!unit) return String(v);
+  return u === '%' || u === '×' || u === '°' || lang === 'zh' ? `${v}${unit}` : `${v} ${unit}`;
+}
 
 // ---- seasons and patches --------------------------------------------------------------------------------------------
 export function seasonShort(I, s) {
@@ -232,49 +316,42 @@ export function seasonLong(I, s) {
   return (S.era === '2026' ? '2026 · ' : '') + t('season', S.n);
 }
 export const kindName = (k) => t(k);
-/** "S9 · Launch" */
+/** "S9 · Midseason" */
 export const patchShort = (I, p) => `${seasonShort(I, I.patches[p].s)} · ${kindName(I.patches[p].k)}`;
+export const patchLong = (I, p) => `${seasonLong(I, I.patches[p].s)} · ${kindName(I.patches[p].k)}`;
 
 // ---- marks ----------------------------------------------------------------------------------------------------------
-// Direction is carried by shape, scope by colour: a violet triangle is a buff or a nerf handed to many heroes at once.
-const f = (n) => Math.round(n * 10) / 10;
-export function markSvg(ev, x, y, { small = false } = {}) {
-  const r = small ? 3.6 : 5;
-  const cls = `mk mk-${ev.gl ? 'global' : ev.tone}${small ? ' mk-small' : ''}`;
-  switch (ev.tone) {
-    case 'buff':
-      return `<path class="${cls}" d="M${f(x)} ${f(y - r)}L${f(x + r)} ${f(y + r * 0.82)}H${f(x - r)}Z"/>`;
-    case 'nerf':
-      return `<path class="${cls}" d="M${f(x)} ${f(y + r)}L${f(x + r)} ${f(y - r * 0.82)}H${f(x - r)}Z"/>`;
-    case 'new':
-      return `<circle class="${cls}" cx="${f(x)}" cy="${f(y)}" r="${f(r - 1)}"/>`;
-    case 'removed': {
-      const k = r - 1;
-      return `<path class="${cls}" d="M${f(x - k)} ${f(y - k)}L${f(x + k)} ${f(y + k)}M${f(x + k)} ${f(y - k)}L${f(x - k)} ${f(y + k)}"/>`;
-    }
-    default: {
-      const k = r - 0.5;
-      return `<path class="${cls}" d="M${f(x)} ${f(y - k)}L${f(x + k)} ${f(y)}L${f(x)} ${f(y + k)}L${f(x - k)} ${f(y)}Z"/>`;
-    }
-  }
-}
-/** The same marks as text, for lists. */
-export const glyph = (ev) =>
-  `<svg class="gl" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">${markSvg(ev, 6, 6)}</svg>`;
-export const toneWord = (tone) => ({ buff: t('buffs'), nerf: t('nerfs') })[tone] ?? '';
+// Direction is carried by shape, scope by colour: a violet triangle is a buff or a nerf given to many heroes at once.
+const SHAPES = {
+  buff: '<path d="M8 2.6 14 13H2Z"/>',
+  nerf: '<path d="M8 13.4 2 3h12Z"/>',
+  shift: '<path d="M8 2.5 13.5 8 8 13.5 2.5 8Z"/>',
+  new: '<circle cx="8" cy="8" r="4.6"/>',
+  removed: '<path d="M3.6 3.6 12.4 12.4M12.4 3.6 3.6 12.4" fill="none" stroke-width="2.4" stroke-linecap="round"/>',
+};
+/** A mark as inline SVG: `ev` needs `tone`, and `gl` when the change was given to many heroes. */
+export const glyph = (ev, size = 14) =>
+  `<svg class="gl gl-${ev.gl ? 'global' : ev.tone}" viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true">${SHAPES[ev.tone] ?? SHAPES.shift}</svg>`;
+/** "▲3 ▼1" as markup; nothing for zeros. */
+export const tally = (b, n, o = 0) =>
+  (b ? `<span class="ty ty-b">${glyph({ tone: 'buff' }, 12)}${b}</span>` : '') +
+  (n ? `<span class="ty ty-n">${glyph({ tone: 'nerf' }, 12)}${n}</span>` : '') +
+  (o && !b && !n ? `<span class="ty ty-o">${glyph({ tone: 'shift' }, 12)}${o}</span>` : '');
 
 // ---- tooltip --------------------------------------------------------------------------------------------------------
 let tip;
 export function showTip(html, x, y) {
-  tip ??= document.body.appendChild(h('div', { class: 'tip', role: 'tooltip' }));
+  tip ??= h('div', { class: 'tip', role: 'tooltip' });
+  if (!tip.isConnected) document.body.append(tip);
   tip.innerHTML = html;
   tip.hidden = false;
+  tip.style.left = tip.style.top = '0px'; // measured at its natural width, not squeezed against an edge
   const box = tip.getBoundingClientRect();
   const pad = 12;
-  let left = x + 14;
-  let top = y + 16;
-  if (left + box.width > innerWidth - pad) left = Math.max(pad, x - box.width - 14);
-  if (top + box.height > innerHeight - pad) top = Math.max(pad, y - box.height - 14);
+  let left = x + 16;
+  let top = y + 18;
+  if (left + box.width > innerWidth - pad) left = Math.max(pad, x - box.width - 16);
+  if (top + box.height > innerHeight - pad) top = Math.max(pad, y - box.height - 16);
   tip.style.left = `${left}px`;
   tip.style.top = `${top}px`;
 }
@@ -282,25 +359,39 @@ export function hideTip() {
   if (tip) tip.hidden = true;
 }
 
-/** One event as a line of a tooltip or a list: glyph, the note's own words, sub-lines. */
+/** One line of the notes: mark, the note's own words in the page's language, nested lines. */
 export function eventLine(ev, { group } = {}) {
-  const subs = (ev.sub ?? []).map((s) => `<li>${esc(s)}</li>`).join('');
+  const subs = (lang === 'zh' && ev.zs ? ev.zs : ev.sub ?? []).map((s) => `<li>${esc(s)}</li>`).join('');
   return (
-    `<div class="evl">${glyph(ev)}<div>` +
-    (group ? `<span class="evg">${esc(group)}</span> ` : '') +
-    `${esc(ev.t)}${subs ? `<ul>${subs}</ul>` : ''}</div></div>`
+    `<div class="evl evl-${ev.gl ? 'global' : ev.tone}">${glyph(ev)}<div>` +
+    (group ? `<span class="evg">${esc(group)}</span>` : '') +
+    `${esc(L(ev, 't', 'z'))}${subs ? `<ul>${subs}</ul>` : ''}</div></div>`
   );
 }
 
 export function patchHead(I, p) {
   const P = I.patches[p];
-  return `<div class="tip-h"><b>${esc(patchShort(I, p))}</b><span>${P.d}</span></div>`;
+  return `<div class="tip-h"><b>${esc(patchLong(I, p))}</b><time>${P.d}</time></div>`;
 }
 
 // ---- pictures -------------------------------------------------------------------------------------------------------
 export function portrait(I, hero, cls = '') {
   if (I.img?.hero?.includes(hero.slug)) {
-    return h('img', { class: `pt ${cls}`, src: `/img/hero/${hero.slug}.webp`, alt: '', loading: 'lazy', decoding: 'async', width: 192, height: 192 });
+    return h('img', { class: `pt ${cls}`, src: `/img/hero/${hero.slug}.webp`, alt: '', decoding: 'async', width: 256, height: 256 });
   }
   return h('span', { class: `pt pt-none ${cls}`, 'aria-hidden': 'true' }, hero.name.slice(0, 2));
+}
+const ROLE_ICON = {
+  tank: '<path d="M8 1.5 14 3.6v4.6c0 3.3-2.5 5.6-6 6.6-3.5-1-6-3.3-6-6.6V3.6Z"/>',
+  damage: '<path d="M2.6 14.6V7.2c0-2.4.7-4.4 1.5-5.8.8 1.4 1.5 3.4 1.5 5.8v7.400ZM6.500 14.600V7.200c0-2.400.700-4.400 1.500-5.800.800 1.400 1.500 3.400 1.500 5.800v7.400ZM10.400 14.600V7.200c0-2.400.700-4.400 1.500-5.800.800 1.400 1.500 3.400 1.500 5.800v7.400Z"/>',
+  support: '<path d="M6 1.8h4V6h4.200v4H10v4.200H6V10H1.800V6H6Z"/>',
+};
+export const roleIcon = (role, size = 16) => `<svg class="ri" viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true">${ROLE_ICON[role] ?? ''}</svg>`;
+
+/** Run a DOM change as a view transition where the browser has them; plainly otherwise. */
+export function transition(change) {
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve(change());
+  const vt = document.startViewTransition(change);
+  vt.ready.catch(() => {}); // a newer change took over: nothing to report
+  return vt.finished.catch(() => {});
 }

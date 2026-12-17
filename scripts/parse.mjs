@@ -5,13 +5,18 @@
 // the part of a patch note that is prose rather than fact; the site links to the original instead).
 //
 // Output: data/parsed/patches.json
+//
+//   node scripts/parse.mjs             the English archive
+//   node scripts/parse.mjs --site=cn   the mainland Chinese archive (same markup) -> data/parsed/patches-cn.json
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as cheerio from 'cheerio';
 import { decodeMixed, RAW, ROOT } from '../lib/cache.mjs';
 
+const CN = process.argv.includes('--site=cn');
 const FROM = '2022-10';
-const dir = join(RAW, 'blizzard', 'patch-notes', 'live');
+const dir = join(RAW, CN ? 'blizzard-cn' : 'blizzard', 'patch-notes', 'live');
+const OUT = CN ? 'patches-cn.json' : 'patches.json';
 
 const clean = (s) =>
   s
@@ -124,8 +129,14 @@ for (const file of files) {
   const $ = cheerio.load(decodeMixed(await readFile(join(dir, file))));
   for (const el of $('.PatchNotes-body .PatchNotes-patch').toArray()) {
     const $el = $(el);
-    const anchor = $el.children('.anchor').attr('id') ?? '';
+    let anchor = $el.children('.anchor').attr('id') ?? '';
+    if (CN && !anchor) {
+      // the mainland pages carry no anchors: the date is in the title ("补丁说明——2026年12月9日")
+      const m = /(\d{4})年(\d{1,2})月(\d{1,2})日/.exec($el.children('.PatchNotes-patchTitle').first().text());
+      if (m) anchor = `patch-${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+    }
     const id = anchor.replace(/^patch-/, '');
+    if (CN && !id) continue; // an undated event page (April Fools): not a patch of the core game
     if (!/^\d{4}-\d{2}-\d{2}$/.test(id)) throw new Error(`${file}: a patch without a dated anchor (${anchor})`);
     if ($el.hasClass('PatchNotes-patch--legacy')) throw new Error(`${file}: legacy layout at ${id}; not handled`);
     patches.push({
@@ -149,7 +160,7 @@ for (const p of patches) {
 }
 
 await mkdir(join(ROOT, 'data', 'parsed'), { recursive: true });
-await writeFile(join(ROOT, 'data', 'parsed', 'patches.json'), JSON.stringify(patches) + '\n');
+await writeFile(join(ROOT, 'data', 'parsed', OUT), JSON.stringify(patches) + '\n');
 
 let heroes = 0;
 let lines = 0;

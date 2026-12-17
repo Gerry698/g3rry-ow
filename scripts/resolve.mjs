@@ -22,6 +22,9 @@ const wiki = await load('data/parsed/wiki.json');
 const seasons = await load('data/curated/seasons.json');
 const overrides = await load('data/curated/patch-overrides.json');
 const heroTable = await load('data/curated/heroes.json');
+// buff / nerf as read line by line (scripts/zh.mjs merge writes it); the keyword rule below covers what is not in it yet
+const TONES = await load('data/curated/tones.json').catch(() => ({}));
+let retoned = 0;
 
 const report = [];
 const note = (section, line) => report.push([section, line]);
@@ -433,11 +436,19 @@ for (const hero of heroes) {
     const context = `${e.group ?? ''} ${e.hitVolumes ? 'hit volume' : ''}`;
     e.perk = e.group && (e.slotHint || perkNames.has(key(e.group))) ? perkNames.get(key(e.group)) ?? e.group : null;
     e.abilities = e.perk ? matchAbility(e.perk) : matchAbility(e.group);
-    if (e.r.kind === 'num' || e.r.kind === 'rel') {
+    if (e.perkIntro || e.heroIntro || e.isNewName) {
+      e.tone = 'new'; // the description of something that arrives, numbers and all
+    } else if (e.r.kind === 'num' || e.r.kind === 'rel') {
       e.tone = toneOf(e.r.dir, e.r.attr || e.group || '', context);
     } else {
       const t = e.t.toLowerCase();
-      e.tone = /^new\b|^added\b/.test(t) || e.perkIntro || e.heroIntro || e.isNewName ? 'new' : /^removed\b|has been removed|^no longer available/.test(t) ? 'removed' : 'shift';
+      e.tone = /^new\b|^added\b/.test(t) ? 'new' : /^removed\b|has been removed|^no longer available/.test(t) ? 'removed' : e.r.lean ? toneOf(e.r.lean.dir, e.r.lean.attr, context) : 'shift';
+    }
+    // a line that has been read by a person (data/curated/tones.json) keeps that reading
+    const judged = TONES[hero.slug]?.[`${patches[e.pi].id}|${e.t}`];
+    if (judged) {
+      if (judged !== e.tone) retoned++;
+      e.tone = judged;
     }
   });
 
@@ -738,6 +749,7 @@ for (const hero of heroes) {
   hero.perks = [...perks.values()].filter((p) => !p.ghost && !p.segs.some((s) => s.lost));
 }
 
+note('summary', `lines whose buff / nerf reading comes from data/curated/tones.json and differs from the keyword rule: ${retoned}`);
 // ---- changes handed to many heroes at once: the same hero-level number, in one patch, on eight heroes or more -------
 {
   const count = new Map();
@@ -753,8 +765,35 @@ for (const hero of heroes) {
     }
   }
   let mass = 0;
-  for (const hero of heroes) for (const e of hero.events) if (e.massKey && count.get(e.massKey) >= 8) (e.mass = true), mass++;
+  for (const hero of heroes) for (const e of hero.events) if (e.massKey && count.get(e.massKey) >= 8) (e.mass = true), (e.massKind = e.massKey.split('|')[1]), mass++;
   note('summary', `hero lines that are one change handed to eight heroes or more: ${mass}`);
+}
+// A sweep through the abilities themselves: one kind of number (knockback, say) touched on eight heroes or more in a
+// single patch, when no other patch touches that kind on a third as many. It is one decision of the designers,
+// not eleven histories: the site draws it once, on the lane of game-wide changes.
+{
+  const kindOf = (e) => (e.r.kind === 'text' ? familyOf(e.t) : familyOf(e.r.attr));
+  const seen = new Map(); // kind -> patch -> heroes
+  for (const hero of heroes)
+    for (const e of hero.events) {
+      if (e.mass || e.tone === 'new' || e.tone === 'removed') continue;
+      const kind = kindOf(e);
+      if (!kind) continue;
+      if (!seen.has(kind)) seen.set(kind, new Map());
+      const byPatch = seen.get(kind);
+      if (!byPatch.has(e.pi)) byPatch.set(e.pi, new Set());
+      byPatch.get(e.pi).add(hero);
+    }
+  let swept = 0;
+  for (const [kind, byPatch] of seen) {
+    for (const [pi, set] of byPatch) {
+      const elsewhere = Math.max(1, ...[...byPatch].filter(([other]) => other !== pi).map(([, x]) => x.size));
+      if (set.size < 8 || set.size < elsewhere * 3) continue;
+      for (const hero of set) for (const e of hero.events) if (e.pi === pi && !e.mass && e.tone !== 'new' && e.tone !== 'removed' && kindOf(e) === kind) (e.mass = true), (e.massKind = kind), swept++;
+      note('summary', `sweep: ${kind} on ${set.size} heroes in ${patches[pi]?.id ?? pi}`);
+    }
+  }
+  note('summary', `ability lines that belong to such a sweep: ${swept}`);
 }
 
 // ---- cross-check against the wiki's own change log ----------------------------------------------------------------
@@ -827,7 +866,7 @@ const globalOut = globals.map((g) => {
     g: g.group,
     t: g.t,
     ...(g.sub ? { sub: g.sub } : {}),
-    tone: r.kind === 'text' ? 'shift' : toneOf(r.dir, r.attr, g.group),
+    tone: TONES._global?.[`${patches[g.pi].id}|${g.t}`] ?? (r.kind === 'text' ? (r.lean ? toneOf(r.lean.dir, r.lean.attr, g.group) : 'shift') : toneOf(r.dir, r.attr, g.group)),
     ...(r.kind === 'num' ? { a: r.attr, from: r.fromS, to: r.toS, u: r.unit, nf: r.from, nt: r.to } : {}),
   };
 });
@@ -913,9 +952,11 @@ for (const hero of heroes) {
     const p = newIndex.get(e.pi);
     if (!perPatch.has(p)) perPatch.set(p, [p, 0, 0, 0, 0]);
     const cell = perPatch.get(p);
-    cell[e.tone === 'buff' ? 1 : e.tone === 'nerf' ? 2 : 3]++;
+    // a change handed to many heroes at once is counted apart: it is not this hero's buff or nerf
     if (e.mass) cell[4]++;
+    else cell[e.tone === 'buff' ? 1 : e.tone === 'nerf' ? 2 : 3]++;
   }
+  for (const e of hero.events) if (e.mass) tones[e.tone]--;
   index.heroes.push({
     name: hero.name,
     slug: hero.slug,
@@ -924,12 +965,24 @@ for (const hero of heroes) {
     subrole: hero.subrole,
     since: hero.releasePi != null ? newIndex.get(hero.releasePi) : 0,
     n: hero.events.length,
-    // per patch: [patch, buffs, nerfs, other, of which handed to many heroes]
+    // per patch: [patch, buffs, nerfs, other, lines handed to many heroes at once (counted apart)]
     m: [...perPatch.values()].sort((a, b) => a[0] - b[0]),
     buff: tones.buff,
     nerf: tones.nerf,
     last: hero.events.length ? newIndex.get(Math.max(...hero.events.map((e) => e.pi))) : null,
   });
+}
+// the sweeps themselves, for the pages that name them once instead of on every hero: [{ p, k, n }]
+{
+  const sweeps = new Map();
+  for (const hero of heroes)
+    for (const e of hero.events) {
+      if (!e.mass) continue;
+      const id = `${newIndex.get(e.pi)}|${e.massKind}`;
+      if (!sweeps.has(id)) sweeps.set(id, new Set());
+      sweeps.get(id).add(hero.slug);
+    }
+  index.sweeps = [...sweeps].map(([id, set]) => ({ p: Number(id.split('|')[0]), k: id.split('|')[1], n: set.size })).sort((a, b) => a.p - b.p || b.n - a.n);
 }
 await writeFile(join(outDir, 'index.json'), JSON.stringify(index) + '\n');
 

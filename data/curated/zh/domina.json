@@ -1,0 +1,80 @@
+{
+ "names": {
+  "Power Move": "强势之举"
+ },
+ "descs": {
+  "After using Barrier Array, restore 50 shields and activate passive health regeneration.": "使用“屏障阵列”后，恢复50点护盾并激活被动生命值恢复",
+  "Barrier Array can be used as a wall to stun enemies with Sonic Repulsors with a 100% damage increase.": "“屏障阵列”可作为墙面，使“音速斥力场”将敌人击晕，且伤害提高100%",
+  "Construct a segmented barrier.": "构造一道分段式屏障",
+  "Dealing damage from abilities restores shields.": "使用技能造成伤害可恢复护盾",
+  "Enemies hit by Crystal Charge's explosion are slowed by 30% for 2 seconds.": "被“爆能水晶”爆炸命中的敌人会被减速30%，持续2秒",
+  "Fire a hard-light barrier that imprisons enemies and detonates on expiration.": "发射一道高强度光束屏障囚禁敌人，消失时会引爆",
+  "Increase the range of Photon Magnum by 20%.": "“光子马格南”的射程扩大20%",
+  "Medium-range beam that culminates in a high impact shot.": "能汇聚为强力一击的中距离光束",
+  "Project an explosive crystal and reactivate to detonate it.": "投出一枚爆能水晶，再次激活即可引爆",
+  "Push enemies back, stunning them if they hit a wall.": "击退敌人，若击退至墙面还可将其击晕",
+  "While Barrier Array is active, it can be moved one time to another location.": "“屏障阵列”激活时，可移动一次位置"
+ },
+ "values": {
+  "-40% move speed": "-40%移动速度",
+  "0.2 meters (direct hit damage)": "0.2米（直接命中伤害）",
+  "0.2 meters (matrix interaction)": "0.2米（矩阵交互）",
+  "0.5 seconds (Immobilization)": "0.5秒（定身）",
+  "0.5 seconds (stun)": "0.5秒（击晕）",
+  "0.8 seconds (hitscan shot charge)": "0.8秒（即时命中射击蓄力）",
+  "1 second (damage over time)": "1秒（持续伤害）",
+  "1.5 meters (globule)": "1.5米（光球）",
+  "1.5, hitscan shot only": "1.5，仅限即时命中射击",
+  "10 (total)": "10（总计）",
+  "100 - 50 (explosion)": "100 - 50（爆炸）",
+  "100% of ability damage dealt": "技能所造成伤害的100%",
+  "2 - 4 meters (area of effect)": "2 - 4米（作用范围）",
+  "225 (per barrier segment)": "225（每段屏障）",
+  "300 - 100 (barrier health-based implosion)": "300 - 100（内爆，取决于屏障生命值）",
+  "40 (base)": "40（基础）",
+  "40 (wall impact)": "40（撞墙）",
+  "5 (beam over time)": "5（持续光束）",
+  "5 (hitscan shot)": "5（即时命中射击）",
+  "50 (over time)": "50（持续伤害）",
+  "60 (hitscan shot)": "60（即时命中射击）",
+  "60 (over time)": "60（持续伤害）",
+  "75 (piercing hit)": "75（穿透命中）",
+  "80 (barrier impact)": "80（撞击屏障）"
+ },
+ "labels": {
+  "Ability lifesteal": "护盾治疗量",
+  "Barrier Panel Health": "屏障面板生命值",
+  "Barrier health": "屏障生命值",
+  "Cooldown": "冷却时间",
+  "Cost": "终极技能消耗",
+  "Ultimate Cost": "终极技能消耗"
+ },
+ "lines": {
+  "Cost increased by 12%": "终极技能消耗提高12%"
+ },
+ "official": {
+  "names": {
+   "Barrier Array": "屏障阵列",
+   "Corporate Retreat": "战略转移",
+   "Crystal Charge": "爆能水晶",
+   "Disruptive Detonation": "扰动爆破",
+   "Efficient Design": "高效设计",
+   "Extended Power": "权力扩张",
+   "Panopticon": "全景牢笼",
+   "Photon Magnum": "光子马格南",
+   "Reconstruction": "护盾重构",
+   "Reconstruction (Passive)": "护盾重构（被动）",
+   "Sonic Repulsors": "音速斥力场"
+  },
+  "lines": {
+   "Ability lifesteal increased from 75% to 100%.": "护盾治疗量从75%提高至100%",
+   "Added.": "已添加",
+   "Barrier Panel Health reduced from 250 to 225": "屏障面板生命值从250降低至225",
+   "Barrier health increased from 450 to 500.": "屏障生命值从450点提高至500点",
+   "Cooldown reduced from 8 to 7 seconds.": "冷却时间从8秒缩短至7秒",
+   "Removed.": "已移除",
+   "Ultimate Cost reduced by 6%.": "终极技能消耗降低6%",
+   "While Barrier Array is active, it can be moved one time to another location.": "屏障阵列激活时，可移动一次位置"
+  }
+ }
+}

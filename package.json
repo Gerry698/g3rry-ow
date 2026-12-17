@@ -11,6 +11,7 @@
     "fetch": "node scripts/fetch.mjs && node scripts/fetch-wiki.mjs",
     "data": "node scripts/parse.mjs && node scripts/wiki.mjs && node scripts/resolve.mjs",
     "images": "node scripts/images.mjs",
+    "zh": "node scripts/zh.mjs",
     "build": "node scripts/build.mjs",
     "dev": "node scripts/dev.mjs",
     "check": "node scripts/check.mjs"
@@ -19,6 +20,7 @@
     "@fontsource/barlow": "5.3.1",
     "@fontsource/barlow-condensed": "5.3.1",
     "cheerio": "1.2.0",
+    "pinyin-pro": "3.29.5",
     "sharp": "0.35.6"
   }
 }

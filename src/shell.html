@@ -10,21 +10,43 @@
     <meta property="og:description" content="{{DESC}}" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="{{CANON}}" />{{OG_IMAGE}}
-    <meta name="theme-color" content="#0b0f15" />
+    <meta name="theme-color" content="#101a24" />
+    <meta name="color-scheme" content="dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="/fonts/barlow-condensed-latin-700-italic.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="{{D}}/index.json" as="fetch" crossorigin />{{PRELOAD}}
-    <link rel="stylesheet" href="{{A}}/css/app.css" />
+    <style>
+      html,
+      body {
+        background: #101a24;
+        color: #eee9df;
+      }
+    </style>
     <script>
+      // the language is known before the first paint, so nothing is drawn in one and redrawn in the other
+      (function () {
+        var pick = new URLSearchParams(location.search).get('lang');
+        try {
+          pick = pick || localStorage.getItem('ow.lang');
+        } catch (e) {}
+        pick = pick || ((navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en');
+        document.documentElement.lang = pick === 'zh' ? 'zh-Hans' : 'en';
+      })();
       window.__OW = {{BOOT}};
     </script>
+    <link rel="preload" href="/fonts/barlow-condensed-latin-700-italic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="{{D}}/index.json" as="fetch" crossorigin />{{PRELOAD}}
+    <link rel="stylesheet" href="{{A}}/css/app.css" />
+    <link rel="modulepreload" href="{{A}}/js/lib.js" />
+    <link rel="modulepreload" href="{{A}}/js/fields.js" />{{MODULES}}
     <script type="module" src="{{A}}/js/app.js"></script>
   </head>
   <body>
-    <header id="top"></header>
+    <header id="top">
+      <a class="brand" href="/"><i class="brand-m" aria-hidden="true"></i><span class="brand-t" data-en="Balance Timeline" data-zh="平衡时间线"></span></a>
+    </header>
     <main id="main"></main>
     <footer id="foot"></footer>
-    <noscript><p style="padding: 24px">This site draws its timelines with JavaScript. The source of every change is the official Overwatch patch notes.</p></noscript>
+    <noscript><p style="padding: 24px">This site draws its timelines with JavaScript. Every change it shows comes from the official Overwatch patch notes.</p></noscript>
   </body>
 </html>
