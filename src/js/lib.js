@@ -352,8 +352,10 @@ export function showTip(html, x, y) {
   let top = y + 18;
   if (left + box.width > innerWidth - pad) left = Math.max(pad, x - box.width - 16);
   if (top + box.height > innerHeight - pad) top = Math.max(pad, y - box.height - 16);
-  tip.style.left = `${left}px`;
-  tip.style.top = `${top}px`;
+  // on a very wide screen the page is drawn larger (CSS zoom): the pointer is in screen pixels, the style in page pixels
+  const z = Number(getComputedStyle(document.documentElement).zoom) || 1;
+  tip.style.left = `${left / z}px`;
+  tip.style.top = `${top / z}px`;
 }
 export function hideTip() {
   if (tip) tip.hidden = true;

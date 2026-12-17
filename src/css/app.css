@@ -34,6 +34,7 @@
   --f-d: 'Barlow Condensed', 'Arial Narrow', var(--cjk), sans-serif;
   --f-b: 'Barlow', system-ui, 'Segoe UI', var(--cjk), sans-serif;
   --top: 60px;
+  --pagew: 1360px;
   --c1: 236px;
   --c2: 216px;
   --ease: cubic-bezier(0.2, 0.75, 0.2, 1);
@@ -72,7 +73,7 @@ kbd { font: 500 13px/1 var(--f-b); color: var(--muted); border: 1px solid var(--
 .ty-o { color: var(--muted); }
 
 /* ---- frame ---- */
-#top { position: sticky; top: 0; z-index: 30; height: var(--top); display: flex; align-items: center; gap: 20px; padding: 0 28px; background: #101a24ee; backdrop-filter: blur(12px); border-bottom: 1px solid var(--line-2); view-transition-name: top; }
+#top { position: sticky; top: 0; z-index: 30; height: var(--top); display: flex; align-items: center; gap: 20px; padding: 0 max(28px, calc((100% - var(--pagew)) / 2 + 28px)); background: #101a24ee; backdrop-filter: blur(12px); border-bottom: 1px solid var(--line-2); view-transition-name: top; }
 .brand { display: flex; align-items: center; gap: 10px; flex: none; }
 .brand-m { width: 15px; height: 24px; background: var(--accent); transform: skewX(-20deg); border-radius: 2px; }
 .brand-t { font: italic 700 23px/1 var(--f-d); letter-spacing: 0.02em; text-transform: uppercase; }
@@ -85,9 +86,9 @@ html[lang^='zh'] .brand-t[data-en]::before { content: attr(data-zh); }
 .lang { flex: none; display: flex; padding: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; }
 .lang button { height: 30px; padding: 0 12px; border-radius: 6px; font-size: 14px; font-weight: 500; color: var(--muted); }
 .lang button[aria-pressed='true'] { background: var(--raise-2); color: var(--paper); }
-#main { max-width: 1360px; margin: 0 auto; padding: 0 28px; min-height: calc(100vh - var(--top) - 110px); opacity: 0; }
+#main { max-width: var(--pagew); margin: 0 auto; padding: 0 28px; min-height: calc(100vh - var(--top) - 110px); opacity: 0; }
 html.ready #main { opacity: 1; transition: opacity 0.28s ease; }
-#foot { max-width: 1360px; margin: 72px auto 0; padding: 22px 28px 40px; border-top: 1px solid var(--line-2); color: var(--muted); font-size: 14px; }
+#foot { max-width: var(--pagew); margin: 72px auto 0; padding: 22px 28px 40px; border-top: 1px solid var(--line-2); color: var(--muted); font-size: 14px; }
 #foot a { color: var(--paper); }
 #foot a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .foot-sep { display: inline-block; width: 1px; height: 12px; margin: 0 12px; background: var(--line); vertical-align: -1px; }
@@ -467,6 +468,17 @@ html[lang^='zh'] .intro h1 { line-height: 1.08; }
 html[lang^='zh'] .hh h1 { line-height: 1.1; }
 html[lang^='zh'] :is(.eyebrow, .st-k, .lt-col h3) { letter-spacing: 0.04em; }
 
+/* a wide screen gives the timeline the room, and the columns beside it grow with it */
+@media (min-width: 1800px) {
+  :root { --pagew: 1720px; --c1: 264px; --c2: 240px; }
+}
+/* wider still, and everything is drawn larger: the same words at a size that reads from where such a screen sits */
+@media (min-width: 2100px) {
+  html { zoom: 1.12; }
+}
+@media (min-width: 2500px) {
+  html { zoom: 1.25; }
+}
 @media (max-width: 1180px) {
   :root { --c1: 196px; --c2: 184px; }
   .hh { grid-template-columns: 120px minmax(0, 1fr); }
