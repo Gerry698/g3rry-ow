@@ -1,0 +1,11 @@
+node_modules/
+dist/
+# Raw pages fetched from the sources: a local cache, never published.
+data/raw/
+# Intermediate parses: they hold the sources' own prose. Only data/site/ (facts and official one-liners) is published.
+data/parsed/
+work/
+*.log
+.DS_Store
+Thumbs.db
+.claude/

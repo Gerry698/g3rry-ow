@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{TITLE}}</title>
+    <meta name="description" content="{{DESC}}" />
+    <link rel="canonical" href="{{CANON}}" />
+    <meta property="og:title" content="{{TITLE}}" />
+    <meta property="og:description" content="{{DESC}}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="{{CANON}}" />{{OG_IMAGE}}
+    <meta name="theme-color" content="#0b0f15" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/barlow-condensed-latin-700-italic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="{{D}}/index.json" as="fetch" crossorigin />{{PRELOAD}}
+    <link rel="stylesheet" href="{{A}}/css/app.css" />
+    <script>
+      window.__OW = {{BOOT}};
+    </script>
+    <script type="module" src="{{A}}/js/app.js"></script>
+  </head>
+  <body>
+    <header id="top"></header>
+    <main id="main"></main>
+    <footer id="foot"></footer>
+    <noscript><p style="padding: 24px">This site draws its timelines with JavaScript. The source of every change is the official Overwatch patch notes.</p></noscript>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "2025-12-09": { "sections": { "7": "stadium", "8": "stadium", "9": "stadium", "10": "stadium", "11": "stadium" }, "why": "New Heroes Added / Hero Reworks and the roles after them belong to Stadium Updates (their groups are Powers)" },
+  "2025-12-11": { "sections": { "0": "core" }, "why": "an untitled hotfix: Vendetta under a bare Damage heading" },
+  "2026-05-12": { "sections": { "6": "core", "7": "core", "8": "core", "9": "core" }, "why": "UI Updates sits inside Hero Updates; the roles after it are the balance changes" },
+  "2026-07-30": { "patch": "event", "why": "Limited-Time Mode Specific Updates: the whole patch applies to one mode" }
+}

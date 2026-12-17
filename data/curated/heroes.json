@@ -1,0 +1,370 @@
+[
+  {
+    "name": "Ana",
+    "role": "support",
+    "subrole": "Tactician",
+    "zh": "安娜"
+  },
+  {
+    "name": "Anran",
+    "role": "damage",
+    "subrole": "Flanker",
+    "since": "2026-02-09"
+  },
+  {
+    "name": "Ashe",
+    "role": "damage",
+    "subrole": "Sharpshooter",
+    "zh": "艾什"
+  },
+  {
+    "name": "Baptiste",
+    "role": "support",
+    "subrole": "Tactician",
+    "zh": "巴蒂斯特"
+  },
+  {
+    "name": "Bastion",
+    "role": "damage",
+    "subrole": "Specialist",
+    "zh": "堡垒"
+  },
+  {
+    "name": "Brigitte",
+    "role": "support",
+    "subrole": "Survivor",
+    "zh": "布丽吉塔"
+  },
+  {
+    "name": "Cassidy",
+    "role": "damage",
+    "subrole": "Sharpshooter",
+    "zh": "卡西迪",
+    "aliases": [
+      "McCree"
+    ]
+  },
+  {
+    "name": "D.Mon",
+    "role": "tank",
+    "subrole": "Stalwart",
+    "since": "2026-08-11"
+  },
+  {
+    "name": "D.Va",
+    "role": "tank",
+    "subrole": "Initiator",
+    "zh": "D.Va",
+    "aliases": [
+      "Dva"
+    ]
+  },
+  {
+    "name": "Doctrine",
+    "role": "support",
+    "subrole": "Survivor",
+    "since": "2026-10-06"
+  },
+  {
+    "name": "Domina",
+    "role": "tank",
+    "subrole": "Stalwart",
+    "since": "2026-02-09"
+  },
+  {
+    "name": "Doomfist",
+    "role": "tank",
+    "subrole": "Initiator",
+    "zh": "末日铁拳"
+  },
+  {
+    "name": "Echo",
+    "role": "damage",
+    "subrole": "Recon",
+    "zh": "回声"
+  },
+  {
+    "name": "Emre",
+    "role": "damage",
+    "subrole": "Specialist",
+    "since": "2026-02-09"
+  },
+  {
+    "name": "Freja",
+    "role": "damage",
+    "subrole": "Recon",
+    "zh": "弗蕾娅",
+    "since": "2025-04-22"
+  },
+  {
+    "name": "Genji",
+    "role": "damage",
+    "subrole": "Flanker",
+    "zh": "源氏"
+  },
+  {
+    "name": "Hanzo",
+    "role": "damage",
+    "subrole": "Sharpshooter",
+    "zh": "半藏"
+  },
+  {
+    "name": "Hazard",
+    "role": "tank",
+    "subrole": "Initiator",
+    "zh": "骇灾",
+    "since": "2024-12-10"
+  },
+  {
+    "name": "Hudson",
+    "role": "damage",
+    "subrole": "Specialist",
+    "zh": "哈德逊",
+    "since": "2026-12-08"
+  },
+  {
+    "name": "Illari",
+    "role": "support",
+    "subrole": "Survivor",
+    "zh": "伊拉锐",
+    "aliases": [
+      "Iliari"
+    ],
+    "since": "2023-08-10"
+  },
+  {
+    "name": "Jetpack Cat",
+    "role": "support",
+    "subrole": "Tactician",
+    "since": "2026-02-09"
+  },
+  {
+    "name": "Junker Queen",
+    "role": "tank",
+    "subrole": "Stalwart",
+    "zh": "渣客女王",
+    "aliases": [
+      "Junkerqueen"
+    ]
+  },
+  {
+    "name": "Junkrat",
+    "role": "damage",
+    "subrole": "Specialist",
+    "zh": "狂鼠"
+  },
+  {
+    "name": "Juno",
+    "role": "support",
+    "subrole": "Survivor",
+    "zh": "朱诺",
+    "since": "2024-08-20"
+  },
+  {
+    "name": "Kiriko",
+    "role": "support",
+    "subrole": "Medic",
+    "zh": "雾子"
+  },
+  {
+    "name": "Lifeweaver",
+    "role": "support",
+    "subrole": "Medic",
+    "zh": "生命之梭",
+    "since": "2023-04-11"
+  },
+  {
+    "name": "Lúcio",
+    "role": "support",
+    "subrole": "Tactician",
+    "zh": "卢西奥",
+    "aliases": [
+      "Lucio"
+    ]
+  },
+  {
+    "name": "Mauga",
+    "role": "tank",
+    "subrole": "Bruiser",
+    "zh": "毛加",
+    "since": "2023-12-05"
+  },
+  {
+    "name": "Mei",
+    "role": "damage",
+    "subrole": "Specialist",
+    "zh": "美"
+  },
+  {
+    "name": "Mercy",
+    "role": "support",
+    "subrole": "Medic",
+    "zh": "天使"
+  },
+  {
+    "name": "Mizuki",
+    "role": "support",
+    "subrole": "Survivor",
+    "since": "2026-02-09"
+  },
+  {
+    "name": "Moira",
+    "role": "support",
+    "subrole": "Medic",
+    "zh": "莫伊拉"
+  },
+  {
+    "name": "Orisa",
+    "role": "tank",
+    "subrole": "Bruiser",
+    "zh": "奥丽莎"
+  },
+  {
+    "name": "Pharah",
+    "role": "damage",
+    "subrole": "Recon",
+    "zh": "法老之鹰"
+  },
+  {
+    "name": "Ramattra",
+    "role": "tank",
+    "subrole": "Stalwart",
+    "zh": "拉玛刹",
+    "since": "2022-12-06"
+  },
+  {
+    "name": "Reaper",
+    "role": "damage",
+    "subrole": "Flanker",
+    "zh": "死神"
+  },
+  {
+    "name": "Reinhardt",
+    "role": "tank",
+    "subrole": "Stalwart",
+    "zh": "莱因哈特"
+  },
+  {
+    "name": "Roadhog",
+    "role": "tank",
+    "subrole": "Bruiser",
+    "zh": "路霸"
+  },
+  {
+    "name": "Shion",
+    "role": "damage",
+    "subrole": "Flanker",
+    "since": "2026-06-16"
+  },
+  {
+    "name": "Sierra",
+    "role": "damage",
+    "subrole": "Recon",
+    "since": "2026-04-14"
+  },
+  {
+    "name": "Sigma",
+    "role": "tank",
+    "subrole": "Stalwart",
+    "zh": "西格玛"
+  },
+  {
+    "name": "Sojourn",
+    "role": "damage",
+    "subrole": "Sharpshooter",
+    "zh": "索杰恩"
+  },
+  {
+    "name": "Soldier: 76",
+    "role": "damage",
+    "subrole": "Specialist",
+    "zh": "士兵：76",
+    "aliases": [
+      "Soldier:76",
+      "Solider: 76",
+      "Soldier 76"
+    ]
+  },
+  {
+    "name": "Sombra",
+    "role": "support",
+    "subrole": "Tactician",
+    "zh": "黑影"
+  },
+  {
+    "name": "Symmetra",
+    "role": "damage",
+    "subrole": "Specialist",
+    "zh": "秩序之光"
+  },
+  {
+    "name": "Torbjörn",
+    "role": "damage",
+    "subrole": "Specialist",
+    "zh": "托比昂",
+    "aliases": [
+      "Torbjorn"
+    ]
+  },
+  {
+    "name": "Tracer",
+    "role": "damage",
+    "subrole": "Flanker",
+    "zh": "猎空"
+  },
+  {
+    "name": "Vendetta",
+    "role": "damage",
+    "subrole": "Flanker",
+    "zh": "斩仇",
+    "since": "2025-12-09"
+  },
+  {
+    "name": "Venture",
+    "role": "damage",
+    "subrole": "Flanker",
+    "zh": "探奇",
+    "since": "2024-04-16"
+  },
+  {
+    "name": "Widowmaker",
+    "role": "damage",
+    "subrole": "Sharpshooter",
+    "zh": "黑百合"
+  },
+  {
+    "name": "Winston",
+    "role": "tank",
+    "subrole": "Initiator",
+    "zh": "温斯顿"
+  },
+  {
+    "name": "Wrecking Ball",
+    "role": "tank",
+    "subrole": "Initiator",
+    "zh": "破坏球",
+    "aliases": [
+      "Wreckingball",
+      "Hammond"
+    ]
+  },
+  {
+    "name": "Wuyang",
+    "role": "support",
+    "subrole": "Survivor",
+    "zh": "无漾",
+    "since": "2025-08-26"
+  },
+  {
+    "name": "Zarya",
+    "role": "tank",
+    "subrole": "Bruiser",
+    "zh": "查莉娅"
+  },
+  {
+    "name": "Zenyatta",
+    "role": "support",
+    "subrole": "Tactician",
+    "zh": "禅雅塔"
+  }
+]

@@ -1,0 +1,120 @@
+// Builds the static site into dist/ from what is committed: src/, assets/, data/site/. No network, no dependencies.
+//
+// Code and data live under content-hashed folders (/a/<hash>/, /d/<hash>/) so that a deploy never mixes versions;
+// pictures and fonts keep stable paths. Every hero gets its own page (dist/<slug>/index.html) so links can be shared.
+import { createHash } from 'node:crypto';
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const ORIGIN = 'https://ow.g3rry.com';
+const FONTS = [
+  ['barlow-condensed', ['500-normal', '600-normal', '600-italic', '700-italic']],
+  ['barlow', ['400-normal', '500-normal', '600-normal']],
+];
+
+async function walk(dir, base = dir) {
+  const out = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...(await walk(path, base)));
+    else out.push(path.slice(base.length + 1).replace(/\\/g, '/'));
+  }
+  return out.sort();
+}
+async function hashOf(dir, extra = '') {
+  const hash = createHash('sha256').update(extra);
+  for (const file of await walk(dir)) hash.update(file).update(await readFile(join(dir, file)));
+  return hash.digest('hex').slice(0, 10);
+}
+const escAttr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+/** Copy the fonts the page uses out of node_modules into assets/fonts (committed, so that the build needs no install). */
+export async function vendorFonts() {
+  const to = join(ROOT, 'assets', 'fonts');
+  await mkdir(to, { recursive: true });
+  for (const [family, faces] of FONTS) {
+    for (const face of faces) {
+      const name = `${family}-latin-${face}.woff2`;
+      const from = join(ROOT, 'node_modules', '@fontsource', family, 'files', name);
+      if (existsSync(join(to, name))) continue;
+      if (!existsSync(from)) throw new Error(`font missing: ${name} (npm install, then build again)`);
+      await cp(from, join(to, name));
+    }
+  }
+  const licence = join(ROOT, 'node_modules', '@fontsource', 'barlow', 'LICENSE');
+  if (existsSync(licence) && !existsSync(join(to, 'OFL.txt'))) await cp(licence, join(to, 'OFL.txt'));
+}
+
+export async function build() {
+  const dist = join(ROOT, 'dist');
+  await rm(dist, { recursive: true, force: true });
+  await mkdir(dist, { recursive: true });
+  await vendorFonts();
+
+  const index = JSON.parse(await readFile(join(ROOT, 'data', 'site', 'index.json'), 'utf8'));
+  const manifestPath = join(ROOT, 'assets', 'img', 'manifest.json');
+  index.img = existsSync(manifestPath) ? JSON.parse(await readFile(manifestPath, 'utf8')) : { hero: [], ability: {} };
+
+  const A = `/a/${await hashOf(join(ROOT, 'src'))}`;
+  const D = `/d/${await hashOf(join(ROOT, 'data', 'site'), JSON.stringify(index.img))}`;
+  await cp(join(ROOT, 'src', 'js'), join(dist, A, 'js'), { recursive: true });
+  await cp(join(ROOT, 'src', 'css'), join(dist, A, 'css'), { recursive: true });
+  await cp(join(ROOT, 'data', 'site', 'heroes'), join(dist, D, 'heroes'), { recursive: true });
+  await writeFile(join(dist, D, 'index.json'), JSON.stringify(index));
+  await cp(join(ROOT, 'assets', 'fonts'), join(dist, 'fonts'), { recursive: true });
+  if (existsSync(join(ROOT, 'assets', 'img'))) await cp(join(ROOT, 'assets', 'img'), join(dist, 'img'), { recursive: true, filter: (p) => !p.endsWith('manifest.json') });
+
+  const shell = await readFile(join(ROOT, 'src', 'shell.html'), 'utf8');
+  const page = ({ path, title, desc, boot, preload = '', image = '' }) =>
+    shell
+      .replaceAll('{{TITLE}}', escAttr(title))
+      .replaceAll('{{DESC}}', escAttr(desc))
+      .replaceAll('{{CANON}}', ORIGIN + path)
+      .replaceAll('{{A}}', A)
+      .replaceAll('{{D}}', D)
+      .replace('{{OG_IMAGE}}', image ? `\n    <meta property="og:image" content="${ORIGIN}${image}" />` : '')
+      .replace('{{PRELOAD}}', preload)
+      .replace('{{BOOT}}', JSON.stringify({ a: A, d: D, ...boot }).replace(/</g, '\\u003c'));
+
+  const last = index.patches.at(-1);
+  const homeDesc = `Every buff and nerf of every Overwatch hero since Overwatch 2 launched, on one timeline: ${index.heroes.length} heroes, ${index.patches.length} patches, through ${last.id}. Pick a hero, drag to any patch, and read the kit as it was.`;
+  await writeFile(join(dist, 'index.html'), page({ path: '/', title: 'Overwatch Balance Timeline — every buff and nerf, hero by hero', desc: homeDesc, boot: { page: 'home' } }));
+  for (const hero of index.heroes) {
+    await mkdir(join(dist, hero.slug), { recursive: true });
+    await writeFile(
+      join(dist, hero.slug, 'index.html'),
+      page({
+        path: `/${hero.slug}/`,
+        title: `${hero.name} — balance timeline · Overwatch`,
+        desc: `${hero.name}: ${hero.buff} buffs and ${hero.nerf} nerfs across ${hero.m.length} patches. Every number of the kit over time, perks in their slots, and a snapshot of ${hero.name} at any patch.`,
+        boot: { page: 'hero', slug: hero.slug },
+        preload: `\n    <link rel="preload" href="${D}/heroes/${hero.slug}.json" as="fetch" crossorigin />`,
+        image: index.img.hero.includes(hero.slug) ? `/img/hero/${hero.slug}.webp` : '',
+      }),
+    );
+  }
+  await writeFile(join(dist, '404.html'), page({ path: '/', title: 'Not found — Overwatch Balance Timeline', desc: homeDesc, boot: { page: 'lost' } }));
+
+  await writeFile(join(dist, 'CNAME'), 'ow.g3rry.com\n');
+  await writeFile(join(dist, '.nojekyll'), '');
+  await writeFile(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}/sitemap.xml\n`);
+  await writeFile(
+    join(dist, 'sitemap.xml'),
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+      ['/', ...index.heroes.map((x) => `/${x.slug}/`)].map((p) => `  <url><loc>${ORIGIN}${p}</loc><lastmod>${index.generated}</lastmod></url>`).join('\n') +
+      `\n</urlset>\n`,
+  );
+  await writeFile(
+    join(dist, 'favicon.svg'),
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="4" fill="#0b0f15"/><path d="M15 5h10l-8 22H7z" fill="#f99e1a"/></svg>\n`,
+  );
+  return { A, D, heroes: index.heroes.length, files: (await walk(dist)).length };
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const out = await build();
+  console.log(`dist/: ${out.files} files, ${out.heroes} hero pages, code ${out.A}, data ${out.D}`);
+}
