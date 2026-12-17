@@ -1,7 +1,7 @@
 # ow.g3rry.com
 
 Overwatch hero balance history: pick a hero, see the kit as it stands today, every buff and nerf on one timeline, and
-the hero as it stood at any past patch. No ads, no tracking, static pages.
+the hero as it stood at any past patch. No ads, static pages.
 
 Scope: the core 5v5 game (Competitive), Overwatch 2 launch (2022-10-04) onward. Stadium, 6v6, events and arcade modes
 are left out.
