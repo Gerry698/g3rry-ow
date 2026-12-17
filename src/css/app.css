@@ -447,7 +447,6 @@ button.lab:not(:disabled):hover { color: var(--accent); }
 .lp-hot .lp-t b { font-size: 17px; color: var(--muted); }
 
 /* ---- page changes ---- */
-@view-transition { navigation: auto; }
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(12px); } }
 @keyframes vt-fade { from { opacity: 0; } }
