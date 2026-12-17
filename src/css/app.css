@@ -216,6 +216,8 @@ a:hover .mx-n { fill: var(--accent); }
 .bar { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: calc(var(--lw) + var(--vw)) minmax(0, 1fr); margin: 0 calc(var(--pad) * -1); padding: 0 var(--pad); background: var(--deep); border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); }
 .bar-l { display: flex; flex-direction: column; justify-content: center; gap: 9px; padding: 8px 16px 8px 0; min-width: 0; }
 .bar-r1, .bar-r2 { display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* the state line can outgrow the label column (a long season name plus the way back to live): it wraps, never spills onto the axis */
+.bar-r1 .state { flex-wrap: wrap; row-gap: 6px; }
 .bar-r1 .ib + .ib { margin-left: -8px; }
 .state { display: flex; align-items: baseline; gap: 8px; margin-left: 6px; min-width: 0; white-space: nowrap; }
 .st-k { font: 500 11px var(--f-d); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-3); }
