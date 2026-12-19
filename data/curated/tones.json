@@ -968,7 +968,8 @@
   "2026-10-06|Waist hit volume increased from 23.8 to 26.": "nerf",
   "2026-11-03|Added a new UI element that tracks allies within range and allies currently affected by Commanding Shout.": "shift",
   "2026-11-03|Base health increased from 375 to 425.": "buff",
-  "2026-11-03|Cooldown reduced from 9 to 7 seconds.": "buff"
+  "2026-11-03|Cooldown reduced from 9 to 7 seconds.": "buff",
+  "2026-12-18|Cooldown increased from 7 to 9 seconds.": "nerf"
  },
  "junkrat": {
   "2022-11-17|Fixed in last update- Arming time increased from 0.5 to 0.75 seconds": "nerf",
