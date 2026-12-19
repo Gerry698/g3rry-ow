@@ -8,7 +8,7 @@
 //   node scripts/zh.mjs todo       write work/zh/in/<hero>.json: the strings to translate, with their context
 //   node scripts/zh.mjs check [hero…]   validate work/zh/out/<hero>.json against its input
 //   node scripts/zh.mjs merge      validated outputs -> data/curated/zh/, tone verdicts -> work/zh/tones-review.json
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -156,6 +156,17 @@ const house = (zh, cat) => {
 const slugs = index.heroes.map((h) => h.slug);
 
 if (cmd === 'todo') {
+  // A new round starts clean: merge reads every request, and an old output's line ids belong to its own round.
+  // The previous round's requests, inputs and outputs are kept under work/zh/done/<time>/.
+  const done = join(ROOT, 'work', 'zh', 'done', new Date().toISOString().replace(/[:.]/g, '-'));
+  for (const dir of [IN, REQ, OUT]) {
+    if (!existsSync(dir)) continue;
+    const files = (await readdir(dir)).filter((f) => f.endsWith('.json'));
+    if (!files.length) continue;
+    const to = join(done, dir.split(/[\\/]/).at(-1));
+    await mkdir(to, { recursive: true });
+    for (const f of files) await rename(join(dir, f), join(to, f));
+  }
   for (const dir of [IN, OUT, REQ]) await mkdir(dir, { recursive: true });
   const lines = (o) => '{\n' + Object.entries(o).map(([k, v]) => ` ${JSON.stringify(k)}: ${Array.isArray(v) ? '[\n' + v.map((x) => '  ' + JSON.stringify(x)).join(',\n') + '\n ]' : JSON.stringify(v)}`).join(',\n') + '\n}\n';
   let files = 0;
